@@ -1,0 +1,2695 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ДВОЕ В АРХИВЕ — Кураторский ресейл и Trade-in</title>
+    <!-- Tailwind CSS для адаптивной сетки и верстки -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Клиент Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Шрифты Golos Text, Unbounded и JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Unbounded', 'sans-serif'],
+                        sans: ['Golos Text', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        :root {
+            --bg-main: #0E0E10;
+            --bg-surface: #16161A;
+            --bg-elevated: #1E1E24;
+            --text-primary: #F2F2F4;
+            --text-muted: #A1A1AA;
+            --accent-steel: #B8C4D0;
+            --accent-terracotta: #C86D51;
+            --border-subtle: rgba(242, 242, 244, 0.12);
+            --card-radius: 14px;
+            --btn-radius: 10px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            font-family: 'Golos Text', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow-x: hidden;
+        }
+
+        .surface-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--card-radius);
+        }
+
+        .elevated-card {
+            background-color: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--card-radius);
+        }
+
+        .btn-radius {
+            border-radius: var(--btn-radius);
+        }
+
+        .accent-steel-text {
+            color: var(--accent-steel);
+        }
+
+        .accent-terracotta-text {
+            color: var(--accent-terracotta);
+        }
+
+        .accent-steel-bg {
+            background-color: var(--accent-steel);
+            color: #0E0E10;
+        }
+
+        .accent-terracotta-bg {
+            background-color: var(--accent-terracotta);
+            color: #0E0E10;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-main);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #2D2D35;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-steel);
+        }
+
+        details > summary {
+            list-style: none;
+        }
+
+        details > summary::-webkit-details-marker {
+            display: none;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-[#B8C4D0] selection:text-[#0E0E10]">
+    <!-- Всплывающее уведомление -->
+    <div id="toast" class="fixed bottom-5 right-5 z-[120] transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="elevated-card px-4 py-3 shadow-2xl flex items-center gap-3 max-w-sm border border-[#B8C4D0]/30">
+            <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-[#B8C4D0] shrink-0"></span>
+            <p id="toast-message" class="font-mono text-xs text-[#F2F2F4]"></p>
+        </div>
+    </div>
+
+    <!-- Навигация -->
+    <header class="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[#0E0E10]/90 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
+            <a href="#" class="flex items-center gap-3 min-w-0">
+                <div id="brand-logo-trigger" class="w-9 h-9 sm:w-10 sm:h-10 btn-radius accent-steel-bg flex items-center justify-center font-display font-extrabold text-xs sm:text-sm shrink-0 select-none cursor-pointer">
+                    DA
+                </div>
+                <div class="min-w-0">
+                    <span id="nav-brand-title" class="font-display font-bold text-sm sm:text-base tracking-tight block truncate">ДВОЕ В АРХИВЕ</span>
+                    <span id="nav-brand-subtitle" class="font-mono text-[10px] sm:text-xs text-[var(--text-muted)] uppercase block truncate">Егор &amp; Даня // селект и архив</span>
+                </div>
+            </a>
+
+            <nav class="hidden lg:flex items-center gap-6 font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                <a href="#catalog" class="hover:text-[#F2F2F4] transition-colors">Каталог</a>
+                <a href="#section-approach" class="hover:text-[#F2F2F4] transition-colors">Отбор и легит</a>
+                <a href="#sell" class="hover:text-[#F2F2F4] transition-colors">Выкуп и Trade-in</a>
+                <a href="#faq" class="hover:text-[#F2F2F4] transition-colors">Вопросы</a>
+            </nav>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="openAdminModal()" id="admin-header-btn" class="hidden btn-radius px-3 py-2 sm:px-3.5 sm:py-2.5 border border-[#B8C4D0]/40 bg-[var(--bg-surface)] hover:border-[#B8C4D0] font-mono text-xs uppercase text-[var(--text-primary)] transition-colors cursor-pointer items-center gap-2">
+                    <span id="admin-status-dot" class="w-2 h-2 rounded-full bg-[#B8C4D0]"></span>
+                    <span id="admin-header-label">Кабинет</span>
+                </button>
+
+                <button type="button" onclick="toggleReserveDrawer()" class="btn-radius px-3.5 py-2 sm:px-4 sm:py-2.5 accent-steel-bg font-mono text-xs font-bold uppercase tracking-wider transition-opacity hover:opacity-90 cursor-pointer flex items-center gap-2">
+                    <span>Бронь</span>
+                    <span id="reserve-count" class="px-1.5 py-0.5 rounded bg-[#0E0E10] text-[#F2F2F4] text-[11px]">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero-секция -->
+    <section id="section-hero" class="border-b border-[var(--border-subtle)] py-10 sm:py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] font-mono text-xs text-[var(--accent-steel)]">
+                        <span class="w-2 h-2 rounded-full bg-[#C86D51]"></span>
+                        <span id="hero-badge-text">Кураторский отбор • Каждая вещь в одном экземпляре</span>
+                        <span class="text-[var(--text-muted)]">•</span>
+                        <span id="cloud-status-text" class="text-[var(--text-muted)]">Локальный режим</span>
+                    </div>
+
+                    <h1 id="hero-title" class="font-display font-extrabold text-3xl sm:text-5xl xl:text-[54px] leading-[1.08] tracking-tight">
+                        Архивная одежда и выверенный базовый селект без случайных вещей
+                    </h1>
+
+                    <p id="hero-subtitle" class="text-base sm:text-lg text-[var(--text-muted)] max-w-2xl leading-relaxed">
+                        Проект Егора и Дани. Мы собираем технологичный верх, плотный деним, рабочий винтаж и спокойный трикотаж. Каждую позицию проверяем вручную по фурнитуре, швам и материалам, снимаем точные замеры и готовим к отправке.
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                        <a href="#catalog" id="hero-cta-primary" class="btn-radius px-6 py-3.5 accent-steel-bg font-mono text-xs sm:text-sm font-bold uppercase tracking-wider text-center transition-opacity hover:opacity-90">
+                            Перейти к каталогу
+                        </a>
+                        <a href="#sell" id="hero-cta-secondary" class="btn-radius px-6 py-3.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[#B8C4D0]/50 font-mono text-xs sm:text-sm uppercase tracking-wider text-center text-[var(--text-primary)] transition-colors">
+                            Предложить вещь на выкуп
+                        </a>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3 sm:gap-4 pt-4 border-t border-[var(--border-subtle)]">
+                        <div class="surface-card p-3 sm:p-4">
+                            <div class="font-display font-bold text-lg sm:text-2xl accent-steel-text">5</div>
+                            <div class="font-mono text-[11px] text-[var(--text-muted)] mt-0.5">направлений отбора</div>
+                        </div>
+                        <div class="surface-card p-3 sm:p-4">
+                            <div class="font-display font-bold text-lg sm:text-2xl text-[#F2F2F4]">100%</div>
+                            <div class="font-mono text-[11px] text-[var(--text-muted)] mt-0.5">проверка подлинности</div>
+                        </div>
+                        <div class="surface-card p-3 sm:p-4">
+                            <div class="font-display font-bold text-lg sm:text-2xl accent-terracotta-text">1 OF 1</div>
+                            <div class="font-mono text-[11px] text-[var(--text-muted)] mt-0.5">уникальный экземпляр</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Карточка лота недели -->
+                <div class="lg:col-span-5">
+                    <div id="featured-lot-card" class="surface-card p-4 sm:p-6 shadow-2xl space-y-4"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Каталог по 5 направлениям -->
+    <section id="catalog" class="py-12 sm:py-16 border-b border-[var(--border-subtle)]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+                <div>
+                    <span class="font-mono text-xs uppercase tracking-wider text-[#C86D51] block mb-1.5">Текущая подборка</span>
+                    <h2 id="catalog-heading" class="font-display font-extrabold text-2xl sm:text-4xl tracking-tight">Каталог позиций</h2>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="status-filter" onchange="renderCatalog()" class="btn-radius bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3.5 py-2.5 font-mono text-xs text-[var(--text-primary)] focus:outline-none focus:border-[#B8C4D0]">
+                        <option value="all">Все статусы</option>
+                        <option value="В наличии">В наличии</option>
+                        <option value="Бронь">Бронь</option>
+                        <option value="Продано">Продано</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 5 направлений + Все -->
+            <div id="style-filters" class="flex items-center gap-2 overflow-x-auto pb-3 mb-8 no-scrollbar">
+                <button type="button" data-style="all" class="style-filter-btn shrink-0 px-4 py-2 btn-radius font-mono text-xs uppercase border transition-colors cursor-pointer bg-[#B8C4D0] text-[#0E0E10] border-[#B8C4D0] font-bold">
+                    Все направления
+                </button>
+                <button type="button" data-style="Gorpcore / Tech" class="style-filter-btn shrink-0 px-4 py-2 btn-radius font-mono text-xs uppercase border transition-colors cursor-pointer bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[#F2F2F4]">
+                    Gorpcore / Tech
+                </button>
+                <button type="button" data-style="Archive / Avant-Garde" class="style-filter-btn shrink-0 px-4 py-2 btn-radius font-mono text-xs uppercase border transition-colors cursor-pointer bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[#F2F2F4]">
+                    Archive / Avant-Garde
+                </button>
+                <button type="button" data-style="Workwear / Vintage" class="style-filter-btn shrink-0 px-4 py-2 btn-radius font-mono text-xs uppercase border transition-colors cursor-pointer bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[#F2F2F4]">
+                    Workwear / Vintage
+                </button>
+                <button type="button" data-style="Street / Skate" class="style-filter-btn shrink-0 px-4 py-2 btn-radius font-mono text-xs uppercase border transition-colors cursor-pointer bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[#F2F2F4]">
+                    Street / Skate
+                </button>
+                <button type="button" data-style="Casual / Knitwear" class="style-filter-btn shrink-0 px-4 py-2 btn-radius font-mono text-xs uppercase border transition-colors cursor-pointer bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[#F2F2F4]">
+                    Casual / Knitwear
+                </button>
+            </div>
+
+            <!-- Сетка товаров -->
+            <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"></div>
+        </div>
+    </section>
+
+    <!-- Подход Егора и Дани -->
+    <section id="section-approach" class="py-12 sm:py-16 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <div class="lg:col-span-5 space-y-4">
+                    <span class="font-mono text-xs uppercase tracking-wider text-[#B8C4D0] block">Как мы работаем</span>
+                    <h2 id="approach-title" class="font-display font-extrabold text-2xl sm:text-4xl leading-tight">
+                        Спокойный отбор, честное состояние и точные замеры
+                    </h2>
+                    <p id="approach-text" class="text-sm sm:text-base text-[var(--text-muted)] leading-relaxed">
+                        Мы с Даней ведем проект без спешки и лишнего шума. Важнее громких лозунгов для нас понятная посадка, чистый материал и прозрачная проверка каждой детали до того, как карточка появится на витрине.
+                    </p>
+                </div>
+
+                <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="surface-card p-5 space-y-2.5">
+                        <div class="font-mono text-xs text-[#C86D51] uppercase">01 / Проверка легита</div>
+                        <h3 class="font-display font-bold text-base">Фурнитура и бирки</h3>
+                        <p class="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
+                            Осматриваем составники, плотность строчки, замки YKK, Riri или Talon, проклейку швов и геометрию логотипов.
+                        </p>
+                    </div>
+
+                    <div class="surface-card p-5 space-y-2.5">
+                        <div class="font-mono text-xs text-[#B8C4D0] uppercase">02 / Подготовка</div>
+                        <h3 class="font-display font-bold text-base">Деликатный уход</h3>
+                        <p class="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
+                            Каждая вещь проходит бережную чистку или отпаривание с учетом ткани, чтобы сохранить фактуру и цвет.
+                        </p>
+                    </div>
+
+                    <div class="surface-card p-5 space-y-2.5">
+                        <div class="font-mono text-xs text-[#C86D51] uppercase">03 / Посадка</div>
+                        <h3 class="font-display font-bold text-base">Замеры в сантиметрах</h3>
+                        <p class="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
+                            Измеряем вещь в разложенном виде: полуобхват груди, длину по спине, рукав или пояс и ширину штанины.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Оценка выкупа и Trade-in -->
+    <section id="sell" class="py-12 sm:py-16 border-b border-[var(--border-subtle)]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+            <div class="surface-card p-6 sm:p-10">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    <div class="lg:col-span-5 space-y-4">
+                        <span class="font-mono text-xs uppercase tracking-wider text-[#C86D51] block">Выкуп и Trade-in</span>
+                        <h2 class="font-display font-extrabold text-2xl sm:text-3xl leading-tight">
+                            Предварительная оценка вашей вещи
+                        </h2>
+                        <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+                            Выберите направление, состояние и формат сделки, чтобы увидеть ориентировочный диапазон оценки от Егора и Дани, затем отправьте заявку с контактом в Telegram.
+                        </p>
+
+                        <div class="elevated-card p-4 space-y-2">
+                            <div class="font-mono text-xs uppercase text-[var(--text-muted)]">Ориентир оценки</div>
+                            <div id="estimate-range" class="font-mono font-bold text-xl sm:text-2xl text-[#B8C4D0]">6 200 — 8 400 ₽</div>
+                            <p id="estimate-note" class="text-xs text-[var(--text-muted)]">
+                                При обмене (Trade-in) на позицию из каталога итоговая стоимость может быть выше на 10–15%.
+                            </p>
+                        </div>
+                    </div>
+
+                    <form id="buyback-form" onsubmit="handleBuybackSubmit(event)" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block font-mono text-xs uppercase text-[var(--text-muted)] mb-1.5">Направление вещи</label>
+                            <select id="calc-style" onchange="calculateEstimate()" class="btn-radius w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3.5 py-2.5 text-sm text-[#F2F2F4] focus:outline-none focus:border-[#B8C4D0]">
+                                <option value="Gorpcore / Tech">Gorpcore / Tech</option>
+                                <option value="Archive / Avant-Garde">Archive / Avant-Garde</option>
+                                <option value="Workwear / Vintage" selected>Workwear / Vintage</option>
+                                <option value="Street / Skate">Street / Skate</option>
+                                <option value="Casual / Knitwear">Casual / Knitwear</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block font-mono text-xs uppercase text-[var(--text-muted)] mb-1.5">Состояние</label>
+                            <select id="calc-condition" onchange="calculateEstimate()" class="btn-radius w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3.5 py-2.5 text-sm text-[#F2F2F4] focus:outline-none focus:border-[#B8C4D0]">
+                                <option value="1.15">Новое / с бирками</option>
+                                <option value="1.0" selected>Отличное (без нюансов)</option>
+                                <option value="0.82">Хорошее (легкие следы носки)</option>
+                                <option value="0.65">Винтаж с выраженным износом</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block font-mono text-xs uppercase text-[var(--text-muted)] mb-1.5">Формат сделки</label>
+                            <select id="calc-mode" onchange="calculateEstimate()" class="btn-radius w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3.5 py-2.5 text-sm text-[#F2F2F4] focus:outline-none focus:border-[#B8C4D0]">
+                                <option value="cash">Прямой выкуп</option>
+                                <option value="tradein">Trade-in (обмен на каталог)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block font-mono text-xs uppercase text-[var(--text-muted)] mb-1.5">Бренд, модель и размер</label>
+                            <input type="text" id="calc-item" required placeholder="Например: Carhartt Chore Coat, L" class="btn-radius w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3.5 py-2.5 text-sm text-[#F2F2F4] placeholder:text-[#71717A] focus:outline-none focus:border-[#B8C4D0]">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label class="block font-mono text-xs uppercase text-[var(--text-muted)] mb-1.5">Ваш Telegram (@username)</label>
+                            <input type="text" id="calc-tg" required placeholder="@username" class="btn-radius w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3.5 py-2.5 font-mono text-sm text-[#F2F2F4] placeholder:text-[#71717A] focus:outline-none focus:border-[#B8C4D0]">
+                        </div>
+
+                        <div class="sm:col-span-2 pt-1">
+                            <button type="submit" id="buyback-submit-btn" class="btn-radius w-full sm:w-auto px-6 py-3 accent-terracotta-bg font-mono text-xs font-bold uppercase tracking-wider cursor-pointer hover:opacity-90 transition-opacity">
+                                Отправить заявку на оценку
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="py-12 sm:py-16 border-b border-[var(--border-subtle)]">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6">
+            <div class="mb-8">
+                <span class="font-mono text-xs uppercase tracking-wider text-[#B8C4D0] block mb-1">Вопросы и ответы</span>
+                <h2 class="font-display font-extrabold text-2xl sm:text-4xl">Как устроены бронь и доставка</h2>
+            </div>
+
+            <div class="space-y-3">
+                <details class="surface-card overflow-hidden group" open>
+                    <summary class="p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer font-display font-bold text-sm sm:text-base">
+                        <span>Как работает лист брони на вещи из каталога?</span>
+                        <span class="font-mono text-lg text-[#B8C4D0] group-open:rotate-45 transition-transform">+</span>
+                    </summary>
+                    <div class="px-4 sm:px-5 pb-4 sm:pb-5 text-sm text-[var(--text-muted)] border-t border-[var(--border-subtle)] pt-3 leading-relaxed">
+                        Каждая вещь представлена в одном экземпляре. Добавьте нужную позицию в лист брони и сформируйте заявку — мы свяжемся в Telegram, уточним детали и зафиксируем резерв.
+                    </div>
+                </details>
+
+                <details class="surface-card overflow-hidden group">
+                    <summary class="p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer font-display font-bold text-sm sm:text-base">
+                        <span>Как отправляете заказы и возможна ли встреча?</span>
+                        <span class="font-mono text-lg text-[#B8C4D0] group-open:rotate-45 transition-transform">+</span>
+                    </summary>
+                    <div class="px-4 sm:px-5 pb-4 sm:pb-5 text-sm text-[var(--text-muted)] border-t border-[var(--border-subtle)] pt-3 leading-relaxed">
+                        Отправляем через СДЭК и Почту России по стране после согласования заказа, а также договариваемся о личной встрече по договоренности.
+                    </div>
+                </details>
+
+                <details class="surface-card overflow-hidden group">
+                    <summary class="p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer font-display font-bold text-sm sm:text-base">
+                        <span>Можно ли сверить посадку перед покупкой?</span>
+                        <span class="font-mono text-lg text-[#B8C4D0] group-open:rotate-45 transition-transform">+</span>
+                    </summary>
+                    <div class="px-4 sm:px-5 pb-4 sm:pb-5 text-sm text-[var(--text-muted)] border-t border-[var(--border-subtle)] pt-3 leading-relaxed">
+                        В каждой карточке указаны замеры в сантиметрах и состав материала. Сравните их с вещью из вашего гардероба или напишите нам для дополнительных замеров и фото.
+                    </div>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <!-- Футер -->
+    <footer class="py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 font-mono text-xs text-[var(--text-muted)]">
+            <div>
+                <span id="footer-brand-name" class="text-[#F2F2F4] font-bold">ДВОЕ В АРХИВЕ</span> — Егор и Даня
+            </div>
+            <div>
+                Селект и архивная одежда • Проверка подлинности и замеры
+            </div>
+        </div>
+    </footer>
+
+    <!-- Модальное окно карточки товара -->
+    <div id="product-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm" onclick="closeModalOnBackdrop(event, 'product-modal')">
+        <div class="surface-card max-w-3xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-7 relative border border-[#B8C4D0]/30" onclick="event.stopPropagation()">
+            <button type="button" onclick="closeProductModal()" class="btn-radius sticky top-0 float-right w-9 h-9 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[#B8C4D0] font-mono text-sm flex items-center justify-center cursor-pointer">
+                ✕
+            </button>
+            <div id="product-modal-body" class="clear-both pt-1"></div>
+        </div>
+    </div>
+
+    <!-- Выезжающий лист брони -->
+    <div id="reserve-overlay" onclick="toggleReserveDrawer()" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs"></div>
+    <aside id="reserve-drawer" class="fixed top-0 right-0 z-50 h-full w-full sm:w-[420px] bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="p-5 border-b border-[var(--border-subtle)] flex items-center justify-between">
+            <div>
+                <h3 class="font-display font-bold text-lg">Лист брони</h3>
+                <p class="font-mono text-xs text-[var(--text-muted)]">Выбранные позиции для согласования</p>
+            </div>
+            <button type="button" onclick="toggleReserveDrawer()" class="btn-radius w-9 h-9 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-mono text-xs cursor-pointer">
+                ✕
+            </button>
+        </div>
+
+        <div id="reserve-items" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+
+        <div id="reserve-footer" class="p-5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 space-y-4">
+            <div>
+                <label class="block font-mono text-xs uppercase text-[var(--text-muted)] mb-1.5">Способ получения</label>
+                <select id="reserve-delivery" onchange="updateReserveUI()" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2.5 text-xs sm:text-sm text-[#F2F2F4] focus:outline-none focus:border-[#B8C4D0]">
+                    <option value="СДЭК до ПВЗ|400">СДЭК до ПВЗ (+400 ₽)</option>
+                    <option value="Почта России|350">Почта России (+350 ₽)</option>
+                    <option value="Личная встреча|0">Личная встреча (0 ₽)</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-mono text-xs uppercase text-[var(--text-muted)] mb-1.5">Ваш Telegram (@username)</label>
+                <input type="text" id="reserve-tg" placeholder="@username" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2.5 font-mono text-sm text-[#F2F2F4] placeholder:text-[#71717A] focus:outline-none focus:border-[#B8C4D0]">
+            </div>
+
+            <div class="flex items-center justify-between font-mono pt-1">
+                <span class="text-xs uppercase text-[var(--text-muted)]">Итого ориентировочно:</span>
+                <span id="reserve-total" class="text-lg font-bold text-[#B8C4D0]">0 ₽</span>
+            </div>
+
+            <button type="button" id="reserve-summary-submit-btn" onclick="createReserveSummary()" class="btn-radius w-full py-3 accent-steel-bg font-mono text-xs font-bold uppercase tracking-wider cursor-pointer hover:opacity-90 transition-opacity">
+                Сформировать сводку брони
+            </button>
+        </div>
+    </aside>
+
+    <!-- Модальное окно сводки брони / оценки для клиента -->
+    <div id="reserve-summary-modal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onclick="closeModalOnBackdrop(event, 'reserve-summary-modal')">
+        <div class="surface-card max-w-md w-full p-6 space-y-4 border border-[#B8C4D0]/30" onclick="event.stopPropagation()">
+            <div id="summary-modal-badge" class="font-mono text-xs uppercase text-[#B8C4D0]">Заявка сохранена</div>
+            <h3 id="summary-modal-title" class="font-display font-bold text-xl">Отправьте сводку в наш Telegram</h3>
+            <p id="summary-modal-desc" class="text-xs text-[var(--text-muted)] leading-relaxed">
+                Заявка зафиксирована в системе. Нажмите кнопку ниже, чтобы открыть диалог в Telegram с готовым текстом.
+            </p>
+            <div id="reserve-summary-text" class="elevated-card p-3.5 font-mono text-xs whitespace-pre-line text-[#F2F2F4] select-all max-h-56 overflow-y-auto"></div>
+            <div class="space-y-2">
+                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)]">Кому отправить в Telegram (@username)</label>
+                <div class="flex gap-2">
+                    <input type="text" id="summary-target-tg-input" placeholder="@username_druga" oninput="refreshSummaryTelegramLinkFromInput()" class="btn-radius flex-1 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-xs text-[#F2F2F4] placeholder:text-[#71717A] focus:outline-none focus:border-[#B8C4D0]">
+                    <button type="button" onclick="saveSummaryTargetTelegram()" class="btn-radius px-3 py-2 bg-[var(--bg-elevated)] border border-[#B8C4D0]/40 hover:border-[#B8C4D0] font-mono text-[11px] uppercase cursor-pointer shrink-0">
+                        Запомнить
+                    </button>
+                </div>
+            </div>
+            <div class="space-y-2.5 pt-1">
+                <a id="summary-tg-link" href="https://t.me/dvoe_v_arhive" target="_blank" rel="noopener noreferrer" onclick="copyReserveSummary(true)" class="btn-radius w-full py-3 accent-steel-bg font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 hover:opacity-90 transition-opacity">
+                    <span id="summary-tg-btn-label">Открыть Telegram и отправить</span>
+                </a>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="copyReserveSummary(false)" class="btn-radius py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[#B8C4D0]/60 font-mono text-xs uppercase cursor-pointer">
+                        Копировать текст
+                    </button>
+                    <button type="button" onclick="closeReserveSummary()" class="btn-radius py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-mono text-xs uppercase cursor-pointer">
+                        Закрыть
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно кабинета Егора и Дани -->
+    <div id="admin-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-sm" onclick="closeModalOnBackdrop(event, 'admin-modal')">
+        <div class="surface-card max-w-5xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-7 border border-[var(--border-subtle)]" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
+                <div>
+                    <div class="font-mono text-xs uppercase text-[#C86D51]">Панель управления</div>
+                    <h2 class="font-display font-bold text-xl sm:text-2xl">Кабинет Егора и Дани</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="admin-logout-btn" onclick="logoutAdmin()" class="hidden btn-radius px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[#C86D51] font-mono text-xs uppercase cursor-pointer">
+                        Выйти
+                    </button>
+                    <button type="button" onclick="closeAdminModal()" class="btn-radius w-9 h-9 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-mono text-xs cursor-pointer">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <!-- Экран входа -->
+            <div id="admin-login-view" class="py-8 max-w-md mx-auto space-y-5">
+                <div class="space-y-1.5">
+                    <h3 class="font-display font-bold text-lg">Вход для администраторов</h3>
+                    <p id="admin-login-description" class="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
+                        Выберите куратора и введите его код доступа (без ввода email).
+                    </p>
+                </div>
+
+                <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block font-mono text-xs uppercase text-[var(--text-muted)] mb-1.5">Аккаунт куратора</label>
+                        <select id="login-curator" onchange="clearLoginError()" class="btn-radius w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3.5 py-2.5 text-sm text-[#F2F2F4] focus:outline-none focus:border-[#B8C4D0]">
+                            <option value="Егор">Егор</option>
+                            <option value="Даня">Даня</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block font-mono text-xs uppercase text-[var(--text-muted)] mb-1.5">Код доступа куратора</label>
+                        <input type="password" id="login-secret" required autocomplete="current-password" placeholder="Введите код доступа" oninput="clearLoginError()" class="btn-radius w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3.5 py-2.5 font-mono text-sm text-[#F2F2F4] placeholder:text-[#71717A] focus:outline-none focus:border-[#B8C4D0]">
+                    </div>
+
+                    <div id="admin-login-error" class="hidden btn-radius p-3 bg-[#C86D51]/15 border border-[#C86D51]/50 font-mono text-xs text-[#F2F2F4]"></div>
+
+                    <button type="submit" id="admin-login-submit" class="btn-radius w-full py-3 accent-steel-bg font-mono text-xs font-bold uppercase tracking-wider cursor-pointer hover:opacity-90 transition-opacity">
+                        Войти в кабинет
+                    </button>
+                </form>
+            </div>
+
+            <!-- Авторизованная панель управления -->
+            <div id="admin-panel-view" class="hidden pt-5 space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 elevated-card p-3.5">
+                    <div class="flex flex-wrap items-center gap-3 font-mono text-xs text-[var(--text-muted)]">
+                        <span>Активная сессия: <span id="active-admin-badge" class="text-[#B8C4D0] font-bold"></span></span>
+                        <span id="cloud-status-pill" class="px-2 py-0.5 rounded bg-white/5 border border-[var(--border-subtle)] text-[11px]">
+                            Локальный режим
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="switchAdminTab('catalog')" id="tab-btn-catalog" class="admin-tab-btn btn-radius px-3.5 py-2 font-mono text-xs uppercase cursor-pointer bg-[#B8C4D0] text-[#0E0E10] font-bold">
+                            Каталог
+                        </button>
+                        <button type="button" onclick="switchAdminTab('requests')" id="tab-btn-requests" class="admin-tab-btn btn-radius px-3.5 py-2 font-mono text-xs uppercase cursor-pointer bg-[var(--bg-surface)] text-[var(--text-muted)] border border-[var(--border-subtle)] flex items-center gap-1.5">
+                            <span>Заявки</span>
+                            <span id="admin-requests-badge" class="px-1.5 py-0.5 rounded bg-[#C86D51] text-[#0E0E10] text-[10px] font-bold hidden">0</span>
+                        </button>
+                        <button type="button" onclick="switchAdminTab('design')" id="tab-btn-design" class="admin-tab-btn btn-radius px-3.5 py-2 font-mono text-xs uppercase cursor-pointer bg-[var(--bg-surface)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
+                            Дизайн и тексты
+                        </button>
+                        <button type="button" onclick="switchAdminTab('security')" id="tab-btn-security" class="admin-tab-btn btn-radius px-3.5 py-2 font-mono text-xs uppercase cursor-pointer bg-[var(--bg-surface)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
+                            Доступ и облако
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Вкладка 1: Каталог -->
+                <div id="admin-tab-catalog" class="space-y-6">
+                    <form id="lot-form" onsubmit="handleSaveLot(event)" class="elevated-card p-4 sm:p-5 space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 id="lot-form-title" class="font-display font-bold text-base">Добавить новую позицию</h3>
+                            <button type="button" onclick="resetLotForm()" class="font-mono text-xs text-[var(--text-muted)] hover:text-[#F2F2F4] cursor-pointer">
+                                Очистить форму
+                            </button>
+                        </div>
+
+                        <input type="hidden" id="lot-edit-id">
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                            <div class="sm:col-span-2">
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Название вещи</label>
+                                <input type="text" id="lot-title" required placeholder="Arc'teryx Beta AR Jacket" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 text-sm text-[#F2F2F4]">
+                            </div>
+
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Направление</label>
+                                <select id="lot-style" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 text-sm text-[#F2F2F4]">
+                                    <option value="Gorpcore / Tech">Gorpcore / Tech</option>
+                                    <option value="Archive / Avant-Garde">Archive / Avant-Garde</option>
+                                    <option value="Workwear / Vintage">Workwear / Vintage</option>
+                                    <option value="Street / Skate">Street / Skate</option>
+                                    <option value="Casual / Knitwear">Casual / Knitwear</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Статус</label>
+                                <select id="lot-status" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 text-sm text-[#F2F2F4]">
+                                    <option value="В наличии">В наличии</option>
+                                    <option value="Бронь">Бронь</option>
+                                    <option value="Продано">Продано</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Цена (₽)</label>
+                                <input type="number" id="lot-price" required min="100" step="100" placeholder="14500" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-sm text-[#F2F2F4]">
+                            </div>
+
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Размер / Посадка</label>
+                                <input type="text" id="lot-size" required placeholder="L (relaxed)" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-sm text-[#F2F2F4]">
+                            </div>
+
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Состав материала</label>
+                                <input type="text" id="lot-composition" required placeholder="100% нейлон, мембрана" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 text-sm text-[#F2F2F4]">
+                            </div>
+
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Куратор</label>
+                                <select id="lot-curator" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 text-sm text-[#F2F2F4]">
+                                    <option value="Егор">Егор</option>
+                                    <option value="Даня">Даня</option>
+                                </select>
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Замеры (см)</label>
+                                <input type="text" id="lot-measurements" required placeholder="Грудь 61 • Длина 71 • Рукав 65" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-sm text-[#F2F2F4]">
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Ссылка на фото (или загрузите файл)</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="lot-image" required placeholder="https://..." class="btn-radius flex-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-xs text-[#F2F2F4]">
+                                    <label id="lot-upload-label" class="btn-radius px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[#B8C4D0] font-mono text-xs uppercase cursor-pointer flex items-center shrink-0">
+                                        <span id="lot-upload-btn-text">Файл</span>
+                                        <input type="file" accept="image/*" onchange="handleLotFileUpload(event)" class="hidden">
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Проверка легита и состояние</label>
+                                <input type="text" id="lot-legit" required placeholder="Проверена молния YKK, проклейка швов и составник. Состояние 9/10." class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 text-sm text-[#F2F2F4]">
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Заметка об отборе</label>
+                                <input type="text" id="lot-note" required placeholder="Спокойный графитовый оттенок, хорошо держит форму." class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 text-sm text-[#F2F2F4]">
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <label class="inline-flex items-center gap-2 font-mono text-xs text-[var(--text-muted)] cursor-pointer">
+                                <input type="checkbox" id="lot-featured" class="accent-[#B8C4D0]">
+                                <span>Сделать лотом недели на главном экране</span>
+                            </label>
+
+                            <button type="submit" id="lot-save-btn" class="btn-radius px-5 py-2.5 accent-steel-bg font-mono text-xs font-bold uppercase cursor-pointer">
+                                Сохранить позицию
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="admin-lots-list" class="space-y-2.5"></div>
+                </div>
+
+                <!-- Вкладка 2: Входящие заявки -->
+                <div id="admin-tab-requests" class="hidden space-y-5">
+                    <div class="elevated-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="font-display font-bold text-base">Входящие заявки клиентов</h3>
+                            <p class="text-xs text-[var(--text-muted)] mt-0.5">
+                                Здесь фиксируются запросы на предварительную оценку вещей и оформление брони из каталога.
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="syncFromCloud(true)" class="btn-radius px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[#B8C4D0] font-mono text-xs uppercase cursor-pointer">
+                                Обновить
+                            </button>
+                            <select id="admin-req-filter" onchange="renderAdminRequests()" class="btn-radius bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-xs text-[#F2F2F4]">
+                                <option value="all">Все типы заявок</option>
+                                <option value="buyback">Оценка / Выкуп</option>
+                                <option value="reserve">Бронь из каталога</option>
+                            </select>
+                            <button type="button" onclick="clearProcessedRequests()" class="btn-radius px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[#C86D51] font-mono text-xs uppercase cursor-pointer">
+                                Очистить закрытые
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="admin-requests-list" class="space-y-3"></div>
+                </div>
+
+                <!-- Вкладка 3: Дизайн и тексты -->
+                <div id="admin-tab-design" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <div class="elevated-card p-4 sm:p-5 space-y-4">
+                            <h3 class="font-display font-bold text-base">Цвета, скругления и сетка</h3>
+
+                            <div class="grid grid-cols-2 gap-3.5">
+                                <div>
+                                    <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Фон страницы</label>
+                                    <input type="color" id="style-bg-main" onchange="livePreviewDesign()" class="w-full h-10 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded cursor-pointer">
+                                </div>
+                                <div>
+                                    <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Фон карточек</label>
+                                    <input type="color" id="style-bg-surface" onchange="livePreviewDesign()" class="w-full h-10 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded cursor-pointer">
+                                </div>
+                                <div>
+                                    <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Стальной акцент</label>
+                                    <input type="color" id="style-accent-steel" onchange="livePreviewDesign()" class="w-full h-10 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded cursor-pointer">
+                                </div>
+                                <div>
+                                    <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Терракотовый акцент</label>
+                                    <input type="color" id="style-accent-terracotta" onchange="livePreviewDesign()" class="w-full h-10 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded cursor-pointer">
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between font-mono text-xs text-[var(--text-muted)] mb-1">
+                                    <span>Скругление карточек</span>
+                                    <span id="radius-value-label">14px</span>
+                                </div>
+                                <input type="range" id="style-card-radius" min="4" max="24" step="2" oninput="livePreviewDesign()" class="w-full accent-[#B8C4D0] cursor-pointer">
+                            </div>
+
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Колонок в каталоге (десктоп)</label>
+                                <select id="style-grid-cols" onchange="livePreviewDesign()" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 text-sm text-[#F2F2F4]">
+                                    <option value="2">2 колонки</option>
+                                    <option value="3">3 колонки</option>
+                                    <option value="4">4 колонки</option>
+                                </select>
+                            </div>
+
+                            <div class="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
+                                <div class="font-mono text-[11px] uppercase text-[var(--text-muted)]">Видимость разделов</div>
+                                <label class="flex items-center justify-between text-xs font-mono cursor-pointer">
+                                    <span>Раздел «Отбор и легит»</span>
+                                    <input type="checkbox" id="toggle-sec-approach" onchange="livePreviewDesign()" class="accent-[#B8C4D0]">
+                                </label>
+                                <label class="flex items-center justify-between text-xs font-mono cursor-pointer">
+                                    <span>Раздел «Выкуп и Trade-in»</span>
+                                    <input type="checkbox" id="toggle-sec-sell" onchange="livePreviewDesign()" class="accent-[#B8C4D0]">
+                                </label>
+                                <label class="flex items-center justify-between text-xs font-mono cursor-pointer">
+                                    <span>Раздел «Вопросы и ответы»</span>
+                                    <input type="checkbox" id="toggle-sec-faq" onchange="livePreviewDesign()" class="accent-[#B8C4D0]">
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="elevated-card p-4 sm:p-5 space-y-3.5">
+                            <h3 class="font-display font-bold text-base">Тексты витрины</h3>
+
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Название в шапке</label>
+                                <input type="text" id="text-brand-title" oninput="livePreviewDesign()" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 text-sm text-[#F2F2F4]">
+                            </div>
+
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Метка над заголовком</label>
+                                <input type="text" id="text-hero-badge" oninput="livePreviewDesign()" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 text-sm text-[#F2F2F4]">
+                            </div>
+
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Главный заголовок</label>
+                                <textarea id="text-hero-title" rows="2" oninput="livePreviewDesign()" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 text-sm text-[#F2F2F4]"></textarea>
+                            </div>
+
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Описание под заголовком</label>
+                                <textarea id="text-hero-subtitle" rows="3" oninput="livePreviewDesign()" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 text-sm text-[#F2F2F4]"></textarea>
+                            </div>
+
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Заголовок каталога</label>
+                                <input type="text" id="text-catalog-heading" oninput="livePreviewDesign()" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 text-sm text-[#F2F2F4]">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <button type="button" onclick="resetDesignToDefault()" class="btn-radius px-4 py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[#C86D51] font-mono text-xs uppercase cursor-pointer">
+                            Сбросить дизайн к исходному
+                        </button>
+                        <button type="button" onclick="saveDesignSettings()" class="btn-radius px-5 py-2.5 accent-steel-bg font-mono text-xs font-bold uppercase cursor-pointer">
+                            Сохранить настройки интерфейса
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Вкладка 4: Доступ и облако Supabase -->
+                <div id="admin-tab-security" class="hidden space-y-5">
+                    <div class="elevated-card p-4 sm:p-6 space-y-4 border border-[#B8C4D0]/30">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <h3 class="font-display font-bold text-base">Облачная база Supabase (общая синхронизация)</h3>
+                                <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
+                                    Синхронизирует каталог, статусы лотов, настройки и входящие заявки между устройствами.
+                                </p>
+                            </div>
+                            <span id="supabase-connection-badge" class="px-2.5 py-1 rounded font-mono text-xs bg-white/5 border border-[var(--border-subtle)] shrink-0">
+                                Не подключено
+                            </span>
+                        </div>
+
+                        <form id="supabase-config-form" onsubmit="handleSaveSupabaseConfig(event)" class="space-y-3.5">
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Project URL</label>
+                                <input type="url" id="sb-url-input" required placeholder="https://xxxxxxxxxxxx.supabase.co" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-xs sm:text-sm text-[#F2F2F4]">
+                            </div>
+
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">anon / public key</label>
+                                <input type="password" id="sb-key-input" required placeholder="Вставьте публичный anon key" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-xs sm:text-sm text-[#F2F2F4]">
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                                <button type="button" onclick="pushAllLocalToCloud()" class="btn-radius px-4 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[#B8C4D0] font-mono text-xs uppercase cursor-pointer">
+                                    Выгрузить текущий каталог в облако
+                                </button>
+                                <button type="submit" class="btn-radius px-5 py-2.5 accent-steel-bg font-mono text-xs font-bold uppercase cursor-pointer hover:opacity-90">
+                                    Подключить и синхронизировать
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Быстрая настройка Telegram-получателя -->
+                    <div class="elevated-card p-4 sm:p-5 space-y-3 border border-[#C86D51]/40">
+                        <div>
+                            <h3 class="font-display font-bold text-base">Куда перекидывать клиента с заявкой в Telegram</h3>
+                            <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+                                Укажите @username друга или рабочего аккаунта, чтобы кнопка в окне сводки открывала диалог сразу с ним и готовым текстом.
+                            </p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Основной Telegram для заявок (@username)</label>
+                                <input type="text" id="sec-notify-tg" placeholder="@username_druga" class="btn-radius w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-xs sm:text-sm text-[#F2F2F4]">
+                            </div>
+                            <div class="flex items-end">
+                                <button type="button" onclick="saveNotifyTelegramQuick()" class="btn-radius w-full py-2.5 px-4 accent-steel-bg font-mono text-xs font-bold uppercase cursor-pointer hover:opacity-90">
+                                    Сохранить Telegram получателя
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Доступы кураторов -->
+                    <div class="elevated-card p-4 sm:p-6 space-y-4">
+                        <div>
+                            <h3 class="font-display font-bold text-base">Коды доступа и Telegram кураторов</h3>
+                            <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+                                Вход работает по выбору куратора и его коду доступа без почты. При необходимости смените коды здесь.
+                            </p>
+                        </div>
+
+                        <form id="security-settings-form" onsubmit="handleSaveSecuritySettings(event)" class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+                            <div class="surface-card p-4 space-y-3">
+                                <div class="font-mono text-xs uppercase text-[#B8C4D0] font-bold">Профиль: Егор</div>
+                                <div>
+                                    <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Telegram Егора (@username)</label>
+                                    <input type="text" id="sec-egor-tg" placeholder="@egor_archive" class="btn-radius w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-xs sm:text-sm text-[#F2F2F4]">
+                                </div>
+                                <div>
+                                    <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Код доступа Егора</label>
+                                    <input type="password" id="sec-egor-secret" required minlength="4" placeholder="Например: egor2026" class="btn-radius w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-xs sm:text-sm text-[#F2F2F4]">
+                                </div>
+                            </div>
+
+                            <div class="surface-card p-4 space-y-3">
+                                <div class="font-mono text-xs uppercase text-[#C86D51] font-bold">Профиль: Даня</div>
+                                <div>
+                                    <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Telegram Дани (@username)</label>
+                                    <input type="text" id="sec-danya-tg" placeholder="@danya_archive" class="btn-radius w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-xs sm:text-sm text-[#F2F2F4]">
+                                </div>
+                                <div>
+                                    <label class="block font-mono text-[11px] uppercase text-[var(--text-muted)] mb-1">Код доступа Дани</label>
+                                    <input type="password" id="sec-danya-secret" required minlength="4" placeholder="Например: danya2026" class="btn-radius w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-xs sm:text-sm text-[#F2F2F4]">
+                                </div>
+                            </div>
+
+                            <div class="md:col-span-2 flex justify-end pt-1">
+                                <button type="submit" class="btn-radius px-5 py-2.5 accent-terracotta-bg font-mono text-xs font-bold uppercase cursor-pointer hover:opacity-90 transition-opacity">
+                                    Сохранить коды и Telegram
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           КОНФИГУРАЦИЯ И СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+           ========================================================================== */
+        const HARDCODED_SUPABASE_URL = 'https://okbrylhfooyspjncwvie.supabase.co';
+        const HARDCODED_SUPABASE_ANON_KEY = '';
+        const FALLBACK_TELEGRAM_USERNAME = 'dvoe_v_arhive';
+        const DEFAULT_CURATOR_CODES = {
+            'Егор': 'egor2026',
+            'Даня': 'danya2026'
+        };
+
+        const STORAGE_KEYS = {
+            LOTS: 'dva_v_arhive_lots_v1',
+            DESIGN: 'dva_v_arhive_design_v1',
+            AUTH: 'dva_v_arhive_auth_v1',
+            REQUESTS: 'dva_v_arhive_requests_v1',
+            SUPABASE: 'dva_v_arhive_supabase_v1',
+            ADMIN_SESSION: 'dva_v_arhive_admin_session_v1'
+        };
+
+        const DEFAULT_LOTS = [
+            {
+                id: 'lot-1',
+                title: "Arc'teryx Beta LT Shell Jacket",
+                style: 'Gorpcore / Tech',
+                status: 'В наличии',
+                price: 24500,
+                size: 'L (regular)',
+                composition: '100% нейлон, 3L мембрана GORE-TEX',
+                curator: 'Егор',
+                measurements: 'Грудь 61 • Длина 72 • Рукав 66',
+                image: 'https://placehold.co/960x720/1E1E24/B8C4D0?text=ARC%27TERYX+BETA+LT',
+                legit: 'Проверены проклеенные швы, замки WaterTight, составник и графика внутреннего принта. Состояние 9/10.',
+                note: 'Легкая технологичная куртка на переменчивую погоду с аккуратным силуэтом.',
+                featured: true
+            },
+            {
+                id: 'lot-2',
+                title: 'Yohji Yamamoto Pour Homme Wool Gabardine Trousers',
+                style: 'Archive / Avant-Garde',
+                status: 'В наличии',
+                price: 28900,
+                size: '3 (JPN, свободный крой)',
+                composition: '100% шерсть габардин',
+                curator: 'Даня',
+                measurements: 'Пояс 43 • Длина 104 • Выход 24',
+                image: 'https://placehold.co/960x720/1E1E24/B8C4D0?text=YOHJI+YAMAMOTO',
+                legit: 'Сверены плотность габардина, фактура подкладки, строчка и этикетка линейки Pour Homme. Состояние 8.5/10.',
+                note: 'Пластичная шерсть с мягким движением при ходьбе и глубокими складками.',
+                featured: false
+            },
+            {
+                id: 'lot-3',
+                title: 'Carhartt WIP OG Chore Coat (Hamilton Brown)',
+                style: 'Workwear / Vintage',
+                status: 'В наличии',
+                price: 13800,
+                size: 'M (boxy)',
+                composition: '100% органический хлопок Dearborn Canvas',
+                curator: 'Егор',
+                measurements: 'Грудь 59 • Длина 70 • Рукав 63',
+                image: 'https://placehold.co/960x720/1E1E24/C86D51?text=CARHARTT+WIP',
+                legit: 'Проверены металлические пуговицы с гравировкой, тройная строчка и внутренняя бирка WIP. Состояние 9/10.',
+                note: 'Плотный канвас с четырьмя накладными карманами и спокойной фактурой.',
+                featured: false
+            }
+        ];
+
+        const DEFAULT_DESIGN = {
+            bgMain: '#0E0E10',
+            bgSurface: '#16161A',
+            accentSteel: '#B8C4D0',
+            accentTerracotta: '#C86D51',
+            cardRadius: 14,
+            gridCols: 3,
+            showApproach: true,
+            showSell: true,
+            showFaq: true,
+            brandTitle: 'ДВОЕ В АРХИВЕ',
+            heroBadge: 'Кураторский отбор • Каждая вещь в одном экземпляре',
+            heroTitle: 'Архивная одежда и выверенный базовый селект без случайных вещей',
+            heroSubtitle: 'Проект Егора и Дани. Мы собираем технологичный верх, плотный деним, рабочий винтаж и спокойный трикотаж. Каждую позицию проверяем вручную по фурнитуре, швам и материалам, снимаем точные замеры и готовим к отправке.',
+            catalogHeading: 'Каталог позиций'
+        };
+
+        let lots = [];
+        let requestsList = [];
+        let designConfig = { ...DEFAULT_DESIGN };
+        let authConfig = {
+            initialized: true,
+            notifyTg: '',
+            curators: {
+                'Егор': { secretHash: '', tg: '' },
+                'Даня': { secretHash: '', tg: '' }
+            }
+        };
+        let supabaseConfig = { url: '', anonKey: '' };
+        let sbClient = null;
+        let activeCuratorSession = null;
+        let currentStyleFilter = 'all';
+        let reserveList = [];
+        let toastTimer = null;
+        let currentSummaryMeta = { summaryText: '', preferredCurator: '' };
+
+        /* ==========================================================================
+           ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+           ========================================================================== */
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatPrice(num) {
+            return `${Number(num || 0).toLocaleString('ru-RU')} ₽`;
+        }
+
+        function normalizeTgUsername(raw) {
+            if (!raw || typeof raw !== 'string') return '';
+            return raw
+                .trim()
+                .replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '')
+                .replace(/^@+/, '')
+                .replace(/[^a-zA-Z0-9_]/g, '');
+        }
+
+        function handleImageFallback(imgEl) {
+            if (!imgEl || imgEl.dataset.fallbackApplied) return;
+            imgEl.dataset.fallbackApplied = '1';
+            imgEl.src = 'https://placehold.co/960x720/1E1E24/B8C4D0?text=ARCHIVE+LOT';
+        }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            const dotEl = document.getElementById('toast-dot');
+            if (!toast || !msgEl || !dotEl) return;
+
+            msgEl.textContent = message;
+            dotEl.style.backgroundColor = isError ? '#C86D51' : '#B8C4D0';
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3200);
+        }
+
+        function closeModalOnBackdrop(event, modalId) {
+            if (event.target && event.target.id === modalId) {
+                const el = document.getElementById(modalId);
+                if (el) {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                }
+            }
+        }
+
+        /* ==========================================================================
+           ЗАГРУЗКА СОСТОЯНИЯ И ПОДКЛЮЧЕНИЕ К SUPABASE
+           ========================================================================== */
+        function loadState() {
+            try {
+                const savedSb = JSON.parse(localStorage.getItem(STORAGE_KEYS.SUPABASE) || 'null');
+                supabaseConfig = {
+                    url: (savedSb?.url || HARDCODED_SUPABASE_URL || '').trim(),
+                    anonKey: (savedSb?.anonKey || HARDCODED_SUPABASE_ANON_KEY || '').trim()
+                };
+            } catch {
+                supabaseConfig = {
+                    url: HARDCODED_SUPABASE_URL.trim(),
+                    anonKey: HARDCODED_SUPABASE_ANON_KEY.trim()
+                };
+            }
+
+            try {
+                const savedLots = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOTS) || 'null');
+                lots = Array.isArray(savedLots) && savedLots.length > 0 ? savedLots : [...DEFAULT_LOTS];
+            } catch {
+                lots = [...DEFAULT_LOTS];
+            }
+
+            try {
+                const savedRequests = JSON.parse(localStorage.getItem(STORAGE_KEYS.REQUESTS) || 'null');
+                requestsList = Array.isArray(savedRequests) ? savedRequests : [];
+            } catch {
+                requestsList = [];
+            }
+
+            try {
+                const savedDesign = JSON.parse(localStorage.getItem(STORAGE_KEYS.DESIGN) || 'null');
+                if (savedDesign && typeof savedDesign === 'object') {
+                    designConfig = { ...DEFAULT_DESIGN, ...savedDesign };
+                }
+            } catch {
+                designConfig = { ...DEFAULT_DESIGN };
+            }
+
+            try {
+                const savedAuth = JSON.parse(localStorage.getItem(STORAGE_KEYS.AUTH) || 'null');
+                if (savedAuth && typeof savedAuth === 'object') {
+                    authConfig = {
+                        initialized: true,
+                        notifyTg: String(savedAuth.notifyTg || '').trim(),
+                        curators: {
+                            'Егор': { secretHash: '', tg: '', ...(savedAuth.curators?.['Егор'] || {}) },
+                            'Даня': { secretHash: '', tg: '', ...(savedAuth.curators?.['Даня'] || {}) }
+                        }
+                    };
+                }
+            } catch {
+                authConfig = {
+                    initialized: true,
+                    notifyTg: '',
+                    curators: {
+                        'Егор': { secretHash: '', tg: '' },
+                        'Даня': { secretHash: '', tg: '' }
+                    }
+                };
+            }
+
+            try {
+                const savedSession = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.ADMIN_SESSION) || 'null');
+                if (savedSession && savedSession.curator) {
+                    activeCuratorSession = savedSession;
+                }
+            } catch {
+                activeCuratorSession = null;
+            }
+        }
+
+        async function ensureDefaultCuratorHashes() {
+            let changed = false;
+            for (const name of ['Егор', 'Даня']) {
+                if (!authConfig.curators[name]?.secretHash) {
+                    authConfig.curators[name] = {
+                        ...(authConfig.curators[name] || {}),
+                        secretHash: await hashSecret(DEFAULT_CURATOR_CODES[name])
+                    };
+                    changed = true;
+                }
+            }
+            if (changed) {
+                localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(authConfig));
+            }
+        }
+
+        function initSupabaseClient() {
+            if (supabaseConfig.url && supabaseConfig.anonKey && window.supabase?.createClient) {
+                try {
+                    sbClient = window.supabase.createClient(supabaseConfig.url, supabaseConfig.anonKey);
+                } catch {
+                    sbClient = null;
+                }
+            } else {
+                sbClient = null;
+            }
+            updateCloudStatusBadges();
+        }
+
+        function updateCloudStatusBadges(customLabel = '') {
+            const connected = Boolean(sbClient);
+            const pill = document.getElementById('cloud-status-pill');
+            const badge = document.getElementById('supabase-connection-badge');
+            const heroStatus = document.getElementById('cloud-status-text');
+
+            if (heroStatus) {
+                heroStatus.textContent = customLabel || (connected ? 'Облако активно' : 'Локальный режим');
+            }
+
+            if (pill) {
+                pill.textContent = customLabel || (connected ? 'Облако Supabase активно' : 'Локальный режим');
+                pill.className = connected
+                    ? 'px-2 py-0.5 rounded bg-[#B8C4D0]/15 border border-[#B8C4D0]/40 text-[#B8C4D0] text-[11px]'
+                    : 'px-2 py-0.5 rounded bg-white/5 border border-[var(--border-subtle)] text-[11px]';
+            }
+
+            if (badge) {
+                badge.textContent = connected ? 'Подключено к Supabase' : 'Не подключено';
+                badge.className = connected
+                    ? 'px-2.5 py-1 rounded font-mono text-xs bg-[#B8C4D0]/15 border border-[#B8C4D0]/40 text-[#B8C4D0] shrink-0'
+                    : 'px-2.5 py-1 rounded font-mono text-xs bg-white/5 border border-[var(--border-subtle)] shrink-0';
+            }
+        }
+
+        async function syncFromCloud(notify = false) {
+            if (!sbClient) return;
+            try {
+                const { data: cloudLots, error: lotsErr } = await sbClient
+                    .from('lots')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (lotsErr) {
+                    updateCloudStatusBadges('Ошибка облака');
+                    if (notify) showToast(`Ошибка чтения каталога: ${lotsErr.message}`, true);
+                    return;
+                }
+
+                if (Array.isArray(cloudLots)) {
+                    if (cloudLots.length > 0) {
+                        lots = cloudLots.map(row => ({
+                            id: row.id,
+                            title: row.title,
+                            style: row.style,
+                            status: row.status,
+                            price: Number(row.price || 0),
+                            size: row.size || '',
+                            composition: row.composition || '',
+                            curator: row.curator || 'Егор',
+                            measurements: row.measurements || '',
+                            image: row.image || '',
+                            legit: row.legit || '',
+                            note: row.note || '',
+                            featured: Boolean(row.featured)
+                        }));
+                        localStorage.setItem(STORAGE_KEYS.LOTS, JSON.stringify(lots));
+                    } else {
+                        await pushLotsToCloud(lots);
+                    }
+                }
+
+                const { data: stateRows, error: stateErr } = await sbClient
+                    .from('app_state')
+                    .select('*');
+
+                if (!stateErr && Array.isArray(stateRows)) {
+                    const designRow = stateRows.find(r => r.key === 'design');
+                    if (designRow && designRow.value && typeof designRow.value === 'object') {
+                        const incomingDesign = designRow.value;
+                        const safeBgMain = (typeof incomingDesign.bgMain === 'string' && incomingDesign.bgMain.trim())
+                            ? incomingDesign.bgMain.trim()
+                            : DEFAULT_DESIGN.bgMain;
+                        const safeBgSurface = (typeof incomingDesign.bgSurface === 'string' && incomingDesign.bgSurface.trim())
+                            ? incomingDesign.bgSurface.trim()
+                            : DEFAULT_DESIGN.bgSurface;
+                        const safeBrandTitle = (typeof incomingDesign.brandTitle === 'string' && incomingDesign.brandTitle.trim() && !incomingDesign.brandTitle.includes('Элегантные'))
+                            ? incomingDesign.brandTitle.trim()
+                            : DEFAULT_DESIGN.brandTitle;
+
+                        designConfig = {
+                            ...DEFAULT_DESIGN,
+                            ...incomingDesign,
+                            bgMain: safeBgMain,
+                            bgSurface: safeBgSurface,
+                            accentSteel: incomingDesign.accentSteel || DEFAULT_DESIGN.accentSteel,
+                            accentTerracotta: incomingDesign.accentTerracotta || DEFAULT_DESIGN.accentTerracotta,
+                            cardRadius: Number(incomingDesign.cardRadius) || DEFAULT_DESIGN.cardRadius,
+                            gridCols: [2, 3, 4].includes(Number(incomingDesign.gridCols)) ? Number(incomingDesign.gridCols) : DEFAULT_DESIGN.gridCols,
+                            brandTitle: safeBrandTitle,
+                            heroBadge: incomingDesign.heroBadge || DEFAULT_DESIGN.heroBadge,
+                            heroTitle: incomingDesign.heroTitle || DEFAULT_DESIGN.heroTitle,
+                            heroSubtitle: incomingDesign.heroSubtitle || DEFAULT_DESIGN.heroSubtitle,
+                            catalogHeading: incomingDesign.catalogHeading || DEFAULT_DESIGN.catalogHeading
+                        };
+                        localStorage.setItem(STORAGE_KEYS.DESIGN, JSON.stringify(designConfig));
+                    }
+
+                    const authRow = stateRows.find(r => r.key === 'auth');
+                    if (authRow && authRow.value) {
+                        authConfig = {
+                            initialized: true,
+                            notifyTg: String(authRow.value.notifyTg || authConfig.notifyTg || '').trim(),
+                            curators: {
+                                'Егор': { secretHash: authConfig.curators['Егор']?.secretHash || '', tg: '', ...(authRow.value.curators?.['Егор'] || {}) },
+                                'Даня': { secretHash: authConfig.curators['Даня']?.secretHash || '', tg: '', ...(authRow.value.curators?.['Даня'] || {}) }
+                            }
+                        };
+                        await ensureDefaultCuratorHashes();
+                        localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(authConfig));
+                    }
+                }
+
+                const { data: cloudReqs, error: reqErr } = await sbClient
+                    .from('requests')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (!reqErr && Array.isArray(cloudReqs)) {
+                    requestsList = cloudReqs.map(r => ({
+                        id: r.id,
+                        type: r.type,
+                        status: r.status || 'Новая',
+                        createdAt: r.created_at_label || '',
+                        clientTg: r.client_tg || '',
+                        title: r.title || '',
+                        details: r.details || '',
+                        summaryText: r.summary_text || '',
+                        preferredCurator: r.preferred_curator || ''
+                    }));
+                    localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requestsList));
+                }
+
+                applyDesignToDom();
+                syncDesignInputs();
+                renderFeaturedLot();
+                renderCatalog();
+                updateReserveUI();
+                updateAdminSessionUI();
+                updateRequestsBadge();
+                updateCloudStatusBadges('Синхронизировано');
+
+                if (activeCuratorSession) {
+                    renderAdminLotsList();
+                    renderAdminRequests();
+                    syncSecurityInputs();
+                }
+
+                if (notify) {
+                    showToast('Данные синхронизированы с облаком');
+                }
+            } catch (err) {
+                updateCloudStatusBadges('Нет связи с облаком');
+                if (notify) {
+                    showToast(`Ошибка синхронизации: ${err?.message || 'сеть'}`, true);
+                }
+            }
+        }
+
+        async function pushLotsToCloud(list) {
+            localStorage.setItem(STORAGE_KEYS.LOTS, JSON.stringify(list));
+            if (!sbClient) return { ok: false, reason: 'no_client' };
+            try {
+                const payload = list.map(item => ({
+                    id: item.id,
+                    title: item.title,
+                    style: item.style,
+                    status: item.status,
+                    price: Number(item.price || 0),
+                    size: item.size || '',
+                    composition: item.composition || '',
+                    curator: item.curator || 'Егор',
+                    measurements: item.measurements || '',
+                    image: item.image || '',
+                    legit: item.legit || '',
+                    note: item.note || '',
+                    featured: Boolean(item.featured)
+                }));
+                const { error } = await sbClient.from('lots').upsert(payload, { onConflict: 'id' });
+                if (error) return { ok: false, reason: error.message };
+                return { ok: true };
+            } catch (e) {
+                return { ok: false, reason: e?.message || 'network_error' };
+            }
+        }
+
+        async function deleteLotFromCloud(id) {
+            if (!sbClient) return;
+            try {
+                await sbClient.from('lots').delete().eq('id', id);
+            } catch {}
+        }
+
+        async function pushStateToCloud(key, value) {
+            if (!sbClient) return { ok: false, reason: 'no_client' };
+            try {
+                const { error } = await sbClient.from('app_state').upsert({
+                    key,
+                    value,
+                    updated_at: new Date().toISOString()
+                }, { onConflict: 'key' });
+                if (error) return { ok: false, reason: error.message };
+                return { ok: true };
+            } catch (e) {
+                return { ok: false, reason: e?.message || 'network_error' };
+            }
+        }
+
+        async function pushRequestToCloud(reqObj) {
+            localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requestsList));
+            if (!sbClient || !reqObj) {
+                return { ok: false, reason: 'no_client' };
+            }
+            try {
+                const { error } = await sbClient.from('requests').upsert({
+                    id: reqObj.id,
+                    type: reqObj.type,
+                    status: reqObj.status,
+                    created_at_label: reqObj.createdAt,
+                    client_tg: reqObj.clientTg,
+                    title: reqObj.title,
+                    details: reqObj.details,
+                    summary_text: reqObj.summaryText,
+                    preferred_curator: reqObj.preferredCurator || ''
+                }, { onConflict: 'id' });
+
+                if (error) {
+                    return { ok: false, reason: error.message || 'db_error' };
+                }
+                return { ok: true };
+            } catch (e) {
+                return { ok: false, reason: e?.message || 'network_error' };
+            }
+        }
+
+        async function handleSaveSupabaseConfig(event) {
+            event.preventDefault();
+            const url = document.getElementById('sb-url-input').value.trim().replace(/\/+$/, '');
+            const anonKey = document.getElementById('sb-key-input').value.trim();
+
+            if (!url.startsWith('https://') || anonKey.length < 15) {
+                showToast('Проверьте корректность URL и ключа anon key', true);
+                return;
+            }
+
+            supabaseConfig = { url, anonKey };
+            localStorage.setItem(STORAGE_KEYS.SUPABASE, JSON.stringify(supabaseConfig));
+            initSupabaseClient();
+
+            if (sbClient) {
+                await pushAllLocalToCloud();
+                await syncFromCloud(true);
+            } else {
+                showToast('Не удалось инициализировать клиент Supabase', true);
+            }
+        }
+
+        async function pushAllLocalToCloud() {
+            if (!sbClient) {
+                showToast('Сначала подключите Supabase', true);
+                return;
+            }
+            await pushLotsToCloud(lots);
+            await pushStateToCloud('design', designConfig);
+            await pushStateToCloud('auth', authConfig);
+            for (const r of requestsList) {
+                await pushRequestToCloud(r);
+            }
+            showToast('Текущие данные выгружены в облако');
+        }
+
+        /* ==========================================================================
+           ДИЗАЙН И КАТАЛОГ
+           ========================================================================== */
+        function applyDesignToDom() {
+            const root = document.documentElement;
+            const bgMain = designConfig.bgMain || DEFAULT_DESIGN.bgMain;
+            const bgSurface = designConfig.bgSurface || DEFAULT_DESIGN.bgSurface;
+            const accentSteel = designConfig.accentSteel || DEFAULT_DESIGN.accentSteel;
+            const accentTerracotta = designConfig.accentTerracotta || DEFAULT_DESIGN.accentTerracotta;
+            const cardRadius = Number(designConfig.cardRadius) || DEFAULT_DESIGN.cardRadius;
+
+            root.style.setProperty('--bg-main', bgMain);
+            root.style.setProperty('--bg-surface', bgSurface);
+            root.style.setProperty('--accent-steel', accentSteel);
+            root.style.setProperty('--accent-terracotta', accentTerracotta);
+            root.style.setProperty('--card-radius', `${cardRadius}px`);
+            document.body.style.backgroundColor = bgMain;
+
+            const grid = document.getElementById('catalog-grid');
+            if (grid) {
+                grid.classList.remove('lg:grid-cols-2', 'lg:grid-cols-3', 'lg:grid-cols-4');
+                const cols = Number(designConfig.gridCols || 3);
+                grid.classList.add(cols === 2 ? 'lg:grid-cols-2' : cols === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3');
+            }
+
+            const secApproach = document.getElementById('section-approach');
+            const secSell = document.getElementById('sell');
+            const secFaq = document.getElementById('faq');
+            if (secApproach) secApproach.classList.toggle('hidden', !designConfig.showApproach);
+            if (secSell) secSell.classList.toggle('hidden', !designConfig.showSell);
+            if (secFaq) secFaq.classList.toggle('hidden', !designConfig.showFaq);
+
+            const setText = (id, val) => {
+                const el = document.getElementById(id);
+                if (el && val) el.textContent = val;
+            };
+
+            setText('nav-brand-title', designConfig.brandTitle);
+            setText('footer-brand-name', designConfig.brandTitle);
+            setText('hero-badge-text', designConfig.heroBadge);
+            setText('hero-title', designConfig.heroTitle);
+            setText('hero-subtitle', designConfig.heroSubtitle);
+            setText('catalog-heading', designConfig.catalogHeading);
+        }
+
+        function syncDesignInputs() {
+            const map = {
+                'style-bg-main': designConfig.bgMain,
+                'style-bg-surface': designConfig.bgSurface,
+                'style-accent-steel': designConfig.accentSteel,
+                'style-accent-terracotta': designConfig.accentTerracotta,
+                'style-card-radius': designConfig.cardRadius,
+                'style-grid-cols': designConfig.gridCols,
+                'text-brand-title': designConfig.brandTitle,
+                'text-hero-badge': designConfig.heroBadge,
+                'text-hero-title': designConfig.heroTitle,
+                'text-hero-subtitle': designConfig.heroSubtitle,
+                'text-catalog-heading': designConfig.catalogHeading
+            };
+            Object.entries(map).forEach(([id, val]) => {
+                const el = document.getElementById(id);
+                if (el) el.value = val;
+            });
+            const label = document.getElementById('radius-value-label');
+            if (label) label.textContent = `${designConfig.cardRadius || 14}px`;
+
+            const tApproach = document.getElementById('toggle-sec-approach');
+            const tSell = document.getElementById('toggle-sec-sell');
+            const tFaq = document.getElementById('toggle-sec-faq');
+            if (tApproach) tApproach.checked = Boolean(designConfig.showApproach);
+            if (tSell) tSell.checked = Boolean(designConfig.showSell);
+            if (tFaq) tFaq.checked = Boolean(designConfig.showFaq);
+        }
+
+        function livePreviewDesign() {
+            designConfig = {
+                ...designConfig,
+                bgMain: document.getElementById('style-bg-main').value,
+                bgSurface: document.getElementById('style-bg-surface').value,
+                accentSteel: document.getElementById('style-accent-steel').value,
+                accentTerracotta: document.getElementById('style-accent-terracotta').value,
+                cardRadius: Number(document.getElementById('style-card-radius').value || 14),
+                gridCols: Number(document.getElementById('style-grid-cols').value || 3),
+                showApproach: document.getElementById('toggle-sec-approach').checked,
+                showSell: document.getElementById('toggle-sec-sell').checked,
+                showFaq: document.getElementById('toggle-sec-faq').checked,
+                brandTitle: document.getElementById('text-brand-title').value.trim() || DEFAULT_DESIGN.brandTitle,
+                heroBadge: document.getElementById('text-hero-badge').value.trim() || DEFAULT_DESIGN.heroBadge,
+                heroTitle: document.getElementById('text-hero-title').value.trim() || DEFAULT_DESIGN.heroTitle,
+                heroSubtitle: document.getElementById('text-hero-subtitle').value.trim() || DEFAULT_DESIGN.heroSubtitle,
+                catalogHeading: document.getElementById('text-catalog-heading').value.trim() || DEFAULT_DESIGN.catalogHeading
+            };
+            const label = document.getElementById('radius-value-label');
+            if (label) label.textContent = `${designConfig.cardRadius}px`;
+            applyDesignToDom();
+        }
+
+        async function saveDesignSettings() {
+            livePreviewDesign();
+            localStorage.setItem(STORAGE_KEYS.DESIGN, JSON.stringify(designConfig));
+            await pushStateToCloud('design', designConfig);
+            showToast('Настройки интерфейса сохранены');
+        }
+
+        async function resetDesignToDefault() {
+            designConfig = { ...DEFAULT_DESIGN };
+            localStorage.setItem(STORAGE_KEYS.DESIGN, JSON.stringify(designConfig));
+            await pushStateToCloud('design', designConfig);
+            syncDesignInputs();
+            applyDesignToDom();
+            showToast('Дизайн возвращён к исходному');
+        }
+
+        function getStatusBadgeClasses(status) {
+            if (status === 'В наличии') return 'bg-[#B8C4D0]/15 text-[#B8C4D0] border-[#B8C4D0]/40';
+            if (status === 'Бронь') return 'bg-[#C86D51]/20 text-[#C86D51] border-[#C86D51]/50';
+            return 'bg-white/5 text-[#A1A1AA] border-white/15';
+        }
+
+        function renderFeaturedLot() {
+            const container = document.getElementById('featured-lot-card');
+            if (!container) return;
+            const lot = lots.find(item => item.featured) || lots[0];
+            if (!lot) {
+                container.innerHTML = '';
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-[11px] uppercase tracking-wider text-[#C86D51]">Лот недели // ${escapeHtml(lot.curator)}</span>
+                    <span class="px-2.5 py-0.5 rounded-full font-mono text-[11px] border ${getStatusBadgeClasses(lot.status)}">${escapeHtml(lot.status)}</span>
+                </div>
+                <div onclick="openProductModal('${lot.id}')" class="aspect-[4/3] w-full overflow-hidden rounded-[10px] bg-[var(--bg-elevated)] cursor-pointer group">
+                    <img src="${escapeHtml(lot.image)}" alt="${escapeHtml(lot.title)}" onerror="handleImageFallback(this)" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                </div>
+                <div class="space-y-1.5">
+                    <div class="font-mono text-xs text-[var(--text-muted)]">${escapeHtml(lot.style)} • ${escapeHtml(lot.size)}</div>
+                    <h3 onclick="openProductModal('${lot.id}')" class="font-display font-bold text-lg sm:text-xl leading-snug cursor-pointer hover:text-[#B8C4D0] transition-colors">${escapeHtml(lot.title)}</h3>
+                </div>
+                <div class="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
+                    <span class="font-mono font-bold text-lg sm:text-xl text-[#F2F2F4]">${formatPrice(lot.price)}</span>
+                    <button type="button" onclick="openProductModal('${lot.id}')" class="btn-radius px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[#B8C4D0] font-mono text-xs uppercase cursor-pointer">
+                        Карточка и замеры
+                    </button>
+                </div>
+            `;
+        }
+
+        function initStyleFilterButtons() {
+            document.querySelectorAll('.style-filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    currentStyleFilter = btn.dataset.style || 'all';
+                    document.querySelectorAll('.style-filter-btn').forEach(b => {
+                        const active = b.dataset.style === currentStyleFilter;
+                        b.className = active
+                            ? 'style-filter-btn shrink-0 px-4 py-2 btn-radius font-mono text-xs uppercase border transition-colors cursor-pointer bg-[#B8C4D0] text-[#0E0E10] border-[#B8C4D0] font-bold'
+                            : 'style-filter-btn shrink-0 px-4 py-2 btn-radius font-mono text-xs uppercase border transition-colors cursor-pointer bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[#F2F2F4]';
+                    });
+                    renderCatalog();
+                });
+            });
+        }
+
+        function renderCatalog() {
+            const grid = document.getElementById('catalog-grid');
+            if (!grid) return;
+            const statusFilter = document.getElementById('status-filter')?.value || 'all';
+
+            const filtered = lots.filter(item => {
+                const matchStyle = currentStyleFilter === 'all' || item.style === currentStyleFilter;
+                const matchStatus = statusFilter === 'all' || item.status === statusFilter;
+                return matchStyle && matchStatus;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full surface-card p-8 text-center space-y-2">
+                        <p class="font-mono text-sm text-[var(--text-muted)]">По выбранным фильтрам позиций пока нет.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(lot => {
+                const isAvailable = lot.status === 'В наличии';
+                const inReserve = reserveList.some(r => r.id === lot.id);
+                return `
+                    <article class="surface-card overflow-hidden flex flex-col justify-between group">
+                        <div>
+                            <div onclick="openProductModal('${lot.id}')" class="aspect-[4/3] w-full overflow-hidden bg-[var(--bg-elevated)] relative cursor-pointer">
+                                <img src="${escapeHtml(lot.image)}" alt="${escapeHtml(lot.title)}" onerror="handleImageFallback(this)" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full font-mono text-[11px] border backdrop-blur-md ${getStatusBadgeClasses(lot.status)}">
+                                    ${escapeHtml(lot.status)}
+                                </span>
+                                <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full font-mono text-[11px] bg-[#0E0E10]/80 text-[#F2F2F4] border border-white/10">
+                                    ${escapeHtml(lot.curator)}
+                                </span>
+                            </div>
+
+                            <div class="p-4 sm:p-5 space-y-2">
+                                <div class="font-mono text-[11px] text-[var(--text-muted)] uppercase">${escapeHtml(lot.style)} • ${escapeHtml(lot.size)}</div>
+                                <h3 onclick="openProductModal('${lot.id}')" class="font-display font-bold text-base sm:text-lg leading-snug cursor-pointer hover:text-[#B8C4D0] transition-colors">
+                                    ${escapeHtml(lot.title)}
+                                </h3>
+                                <p class="font-mono text-xs text-[var(--text-muted)] truncate">${escapeHtml(lot.measurements)}</p>
+                            </div>
+                        </div>
+
+                        <div class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                            <span class="font-mono font-bold text-base sm:text-lg text-[#F2F2F4]">${formatPrice(lot.price)}</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="openProductModal('${lot.id}')" class="btn-radius px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[#B8C4D0] font-mono text-xs cursor-pointer">
+                                    Детали
+                                </button>
+                                <button type="button" onclick="addToReserve('${lot.id}')" ${!isAvailable || inReserve ? 'disabled' : ''} class="btn-radius px-3 py-2 font-mono text-xs font-bold uppercase transition-opacity ${!isAvailable ? 'bg-white/5 text-[#71717A] cursor-not-allowed' : inReserve ? 'bg-[var(--bg-elevated)] text-[#B8C4D0] border border-[#B8C4D0]/40 cursor-default' : 'accent-steel-bg hover:opacity-90 cursor-pointer'}">
+                                    ${!isAvailable ? lot.status : inReserve ? 'В броне' : 'В бронь'}
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function openProductModal(id) {
+            const lot = lots.find(item => item.id === id);
+            if (!lot) return;
+            const modal = document.getElementById('product-modal');
+            const body = document.getElementById('product-modal-body');
+            const isAvailable = lot.status === 'В наличии';
+            const inReserve = reserveList.some(r => r.id === lot.id);
+
+            body.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                    <div class="md:col-span-6">
+                        <div class="aspect-[4/4] w-full overflow-hidden rounded-[12px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                            <img src="${escapeHtml(lot.image)}" alt="${escapeHtml(lot.title)}" onerror="handleImageFallback(this)" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                    <div class="md:col-span-6 space-y-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full font-mono text-xs border ${getStatusBadgeClasses(lot.status)}">${escapeHtml(lot.status)}</span>
+                            <span class="font-mono text-xs text-[var(--text-muted)]">${escapeHtml(lot.style)}</span>
+                            <span class="font-mono text-xs text-[#B8C4D0]">Куратор: ${escapeHtml(lot.curator)}</span>
+                        </div>
+                        <h3 class="font-display font-extrabold text-xl sm:text-2xl leading-tight">${escapeHtml(lot.title)}</h3>
+                        <div class="font-mono font-bold text-2xl text-[#F2F2F4]">${formatPrice(lot.price)}</div>
+
+                        <div class="elevated-card p-3.5 space-y-1.5 font-mono text-xs">
+                            <div><span class="text-[var(--text-muted)]">Размер:</span> ${escapeHtml(lot.size)}</div>
+                            <div><span class="text-[var(--text-muted)]">Замеры:</span> ${escapeHtml(lot.measurements)}</div>
+                            <div><span class="text-[var(--text-muted)]">Состав:</span> ${escapeHtml(lot.composition)}</div>
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="font-mono text-xs uppercase text-[#C86D51]">Проверка легита и состояние</div>
+                            <p class="text-sm text-[var(--text-muted)] leading-relaxed">${escapeHtml(lot.legit)}</p>
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="font-mono text-xs uppercase text-[#B8C4D0]">Заметка об отборе</div>
+                            <p class="text-sm text-[var(--text-muted)] leading-relaxed">${escapeHtml(lot.note)}</p>
+                        </div>
+
+                        <div class="pt-2 flex flex-wrap gap-2.5">
+                            <button type="button" onclick="addToReserve('${lot.id}'); closeProductModal();" ${!isAvailable || inReserve ? 'disabled' : ''} class="btn-radius flex-1 py-3 px-4 font-mono text-xs font-bold uppercase ${!isAvailable ? 'bg-white/5 text-[#71717A] cursor-not-allowed' : inReserve ? 'bg-[var(--bg-elevated)] text-[#B8C4D0] border border-[#B8C4D0]/40' : 'accent-steel-bg cursor-pointer hover:opacity-90'}">
+                                ${!isAvailable ? `Статус: ${lot.status}` : inReserve ? 'Уже в листе брони' : 'Добавить в лист брони'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeProductModal() {
+            const modal = document.getElementById('product-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /* ==========================================================================
+           ЛИСТ БРОНИ, ОЦЕНКА И ПРЯМАЯ ССЫЛКА В TELEGRAM
+           ========================================================================== */
+        function toggleReserveDrawer() {
+            const drawer = document.getElementById('reserve-drawer');
+            const overlay = document.getElementById('reserve-overlay');
+            const isClosed = drawer.classList.contains('translate-x-full');
+
+            if (isClosed) {
+                overlay.classList.remove('hidden');
+                requestAnimationFrame(() => drawer.classList.remove('translate-x-full'));
+            } else {
+                drawer.classList.add('translate-x-full');
+                setTimeout(() => overlay.classList.add('hidden'), 280);
+            }
+        }
+
+        function addToReserve(id) {
+            const lot = lots.find(item => item.id === id);
+            if (!lot || lot.status !== 'В наличии') return;
+            if (reserveList.some(r => r.id === id)) return;
+
+            reserveList.push({
+                id: lot.id,
+                title: lot.title,
+                price: Number(lot.price || 0),
+                size: lot.size,
+                curator: lot.curator || 'Егор'
+            });
+            updateReserveUI();
+            renderCatalog();
+            showToast(`«${lot.title}» добавлен в лист брони`);
+        }
+
+        function updateReserveUI() {
+            const countEl = document.getElementById('reserve-count');
+            const itemsEl = document.getElementById('reserve-items');
+            const totalEl = document.getElementById('reserve-total');
+            if (!countEl || !itemsEl || !totalEl) return;
+
+            countEl.textContent = reserveList.length;
+
+            if (reserveList.length === 0) {
+                itemsEl.innerHTML = `
+                    <div class="elevated-card p-6 text-center space-y-1.5">
+                        <div class="font-mono text-xs text-[var(--text-muted)]">Лист брони пока пуст</div>
+                        <p class="text-xs text-[var(--text-muted)]">Выберите позицию в каталоге, чтобы добавить её сюда.</p>
+                    </div>
+                `;
+                totalEl.textContent = formatPrice(0);
+                return;
+            }
+
+            itemsEl.innerHTML = reserveList.map(item => `
+                <div class="elevated-card p-3.5 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="font-display font-bold text-sm truncate">${escapeHtml(item.title)}</div>
+                        <div class="font-mono text-xs text-[var(--text-muted)]">${escapeHtml(item.size)} • ${formatPrice(item.price)}</div>
+                    </div>
+                    <button type="button" onclick="removeFromReserve('${item.id}')" class="btn-radius px-2.5 py-1.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[#C86D51] font-mono text-xs text-[#C86D51] cursor-pointer shrink-0">
+                        ✕
+                    </button>
+                </div>
+            `).join('');
+
+            const deliveryRaw = document.getElementById('reserve-delivery')?.value || 'СДЭК до ПВЗ|400';
+            const deliveryCost = Number(deliveryRaw.split('|')[1] || 0);
+            const itemsSum = reserveList.reduce((acc, item) => acc + Number(item.price || 0), 0);
+            totalEl.textContent = formatPrice(itemsSum + deliveryCost);
+        }
+
+        function removeFromReserve(id) {
+            reserveList = reserveList.filter(item => item.id !== id);
+            updateReserveUI();
+            renderCatalog();
+        }
+
+        function buildTelegramTargetUrl(summaryText, preferredCurator, overrideUsername = '') {
+            const customOverride = normalizeTgUsername(overrideUsername);
+            const directNotify = normalizeTgUsername(authConfig.notifyTg || '');
+            const egorRaw = normalizeTgUsername(authConfig.curators['Егор']?.tg || '');
+            const danyaRaw = normalizeTgUsername(authConfig.curators['Даня']?.tg || '');
+
+            let username = '';
+            let curatorLabel = '';
+
+            if (customOverride) {
+                username = customOverride;
+                curatorLabel = `@${customOverride}`;
+            } else if (directNotify) {
+                username = directNotify;
+                curatorLabel = `@${directNotify}`;
+            } else if (preferredCurator === 'Даня' && danyaRaw) {
+                username = danyaRaw;
+                curatorLabel = `Дане (@${danyaRaw})`;
+            } else if (preferredCurator === 'Егор' && egorRaw) {
+                username = egorRaw;
+                curatorLabel = `Егору (@${egorRaw})`;
+            } else if (danyaRaw) {
+                username = danyaRaw;
+                curatorLabel = `Дане (@${danyaRaw})`;
+            } else if (egorRaw) {
+                username = egorRaw;
+                curatorLabel = `Егору (@${egorRaw})`;
+            } else {
+                username = FALLBACK_TELEGRAM_USERNAME;
+                curatorLabel = `@${FALLBACK_TELEGRAM_USERNAME}`;
+            }
+
+            const cleanSummary = String(summaryText || '').slice(0, 1500);
+            const encoded = encodeURIComponent(cleanSummary);
+            return {
+                username,
+                url: `https://t.me/${encodeURIComponent(username)}?text=${encoded}`,
+                label: `Открыть чат с ${curatorLabel}`
+            };
+        }
+
+        function refreshSummaryTelegramLinkFromInput() {
+            const inputVal = document.getElementById('summary-target-tg-input')?.value || '';
+            const tgTarget = buildTelegramTargetUrl(currentSummaryMeta.summaryText, currentSummaryMeta.preferredCurator, inputVal);
+            const tgLink = document.getElementById('summary-tg-link');
+            const tgLabel = document.getElementById('summary-tg-btn-label');
+            if (tgLink) tgLink.href = tgTarget.url;
+            if (tgLabel) tgLabel.textContent = tgTarget.label;
+        }
+
+        async function saveSummaryTargetTelegram() {
+            const cleanUser = normalizeTgUsername(document.getElementById('summary-target-tg-input')?.value || '');
+            if (!cleanUser) {
+                showToast('Введите @username получателя', true);
+                return;
+            }
+            const formatted = `@${cleanUser}`;
+            authConfig.notifyTg = formatted;
+            authConfig.initialized = true;
+            localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(authConfig));
+            await pushStateToCloud('auth', authConfig);
+            const secInput = document.getElementById('sec-notify-tg');
+            if (secInput) secInput.value = formatted;
+            refreshSummaryTelegramLinkFromInput();
+            showToast(`Получатель ${formatted} сохранён для всех заявок`);
+        }
+
+        function configureSummaryModal({ badge, title, desc, summaryText, preferredCurator }) {
+            currentSummaryMeta = { summaryText, preferredCurator };
+            document.getElementById('summary-modal-badge').textContent = badge;
+            document.getElementById('summary-modal-title').textContent = title;
+            document.getElementById('summary-modal-desc').textContent = desc;
+            document.getElementById('reserve-summary-text').textContent = summaryText;
+
+            const directNotify = normalizeTgUsername(authConfig.notifyTg || '');
+            const egorRaw = normalizeTgUsername(authConfig.curators['Егор']?.tg || '');
+            const danyaRaw = normalizeTgUsername(authConfig.curators['Даня']?.tg || '');
+            const initialUser = directNotify
+                || (preferredCurator === 'Даня' && danyaRaw ? danyaRaw : '')
+                || (preferredCurator === 'Егор' && egorRaw ? egorRaw : '')
+                || danyaRaw
+                || egorRaw
+                || FALLBACK_TELEGRAM_USERNAME;
+
+            const targetInput = document.getElementById('summary-target-tg-input');
+            if (targetInput) {
+                targetInput.value = initialUser ? `@${initialUser}` : '';
+            }
+
+            refreshSummaryTelegramLinkFromInput();
+
+            const modal = document.getElementById('reserve-summary-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        async function createReserveSummary() {
+            if (reserveList.length === 0) {
+                showToast('Сначала добавьте вещь в лист брони', true);
+                return;
+            }
+            const tgInput = document.getElementById('reserve-tg').value.trim();
+            if (!tgInput) {
+                showToast('Укажите ваш Telegram (@username)', true);
+                return;
+            }
+            const cleanClientTg = normalizeTgUsername(tgInput);
+            const formattedTg = cleanClientTg ? `@${cleanClientTg}` : tgInput;
+            const deliveryRaw = document.getElementById('reserve-delivery').value;
+            const [deliveryName, deliveryCostStr] = deliveryRaw.split('|');
+            const deliveryCost = Number(deliveryCostStr || 0);
+            const itemsSum = reserveList.reduce((acc, item) => acc + Number(item.price || 0), 0);
+            const totalSum = itemsSum + deliveryCost;
+
+            const lines = reserveList.map((item, idx) => `${idx + 1}. ${item.title} (${item.size}) — ${formatPrice(item.price)}`);
+            const summary = [
+                `Заявка на бронь // ${designConfig.brandTitle || 'ДВОЕ В АРХИВЕ'}`,
+                `Клиент: ${formattedTg}`,
+                `Получение: ${deliveryName} (${formatPrice(deliveryCost)})`,
+                'Позиции:',
+                ...lines,
+                `Итого ориентировочно: ${formatPrice(totalSum)}`
+            ].join('\n');
+
+            const reqObj = {
+                id: `req-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                type: 'reserve',
+                status: 'Новая',
+                createdAt: new Date().toLocaleString('ru-RU'),
+                clientTg: formattedTg,
+                title: reserveList.length === 1 ? reserveList[0].title : `Бронь (${reserveList.length} поз.)`,
+                details: `${deliveryName} • ${formatPrice(totalSum)}`,
+                summaryText: summary,
+                preferredCurator: reserveList[0]?.curator || ''
+            };
+
+            const btn = document.getElementById('reserve-summary-submit-btn');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Сохранение...';
+            }
+
+            requestsList.unshift(reqObj);
+            const cloudResult = await pushRequestToCloud(reqObj);
+            updateRequestsBadge();
+            if (activeCuratorSession) renderAdminRequests();
+
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Сформировать сводку брони';
+            }
+
+            toggleReserveDrawer();
+            configureSummaryModal({
+                badge: cloudResult.ok ? 'Бронь сохранена в облаке' : 'Бронь создана (проверьте облако)',
+                title: 'Отправьте сводку брони в Telegram',
+                desc: cloudResult.ok
+                    ? 'Заявка записана в облачную базу и появится в кабинете на любом устройстве. Нажмите кнопку ниже, чтобы открыть диалог.'
+                    : `Внимание: запись в облако вернула ошибку (${cloudResult.reason}). Заявка сохранена локально на устройстве.`,
+                summaryText: summary,
+                preferredCurator: reqObj.preferredCurator
+            });
+        }
+
+        function copyReserveSummary(silent = false) {
+            const text = document.getElementById('reserve-summary-text')?.textContent || '';
+            if (!text) return;
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                if (!silent) showToast('Текст заявки скопирован');
+            } catch {
+                if (!silent) showToast('Не удалось скопировать автоматически', true);
+            }
+            temp.remove();
+        }
+
+        function closeReserveSummary() {
+            const modal = document.getElementById('reserve-summary-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function calculateEstimate() {
+            const style = document.getElementById('calc-style')?.value || 'Workwear / Vintage';
+            const conditionMult = Number(document.getElementById('calc-condition')?.value || 1.0);
+            const mode = document.getElementById('calc-mode')?.value || 'cash';
+
+            const baseByStyle = {
+                'Gorpcore / Tech': 8500,
+                'Archive / Avant-Garde': 10500,
+                'Workwear / Vintage': 6200,
+                'Street / Skate': 4800,
+                'Casual / Knitwear': 6800
+            };
+
+            let base = (baseByStyle[style] || 6000) * conditionMult;
+            if (mode === 'tradein') base *= 1.12;
+
+            const minVal = Math.round((base * 0.85) / 100) * 100;
+            const maxVal = Math.round((base * 1.15) / 100) * 100;
+
+            const rangeEl = document.getElementById('estimate-range');
+            if (rangeEl) {
+                rangeEl.textContent = `${minVal.toLocaleString('ru-RU')} — ${maxVal.toLocaleString('ru-RU')} ₽`;
+            }
+        }
+
+        async function handleBuybackSubmit(event) {
+            event.preventDefault();
+            const style = document.getElementById('calc-style').value;
+            const modeSelect = document.getElementById('calc-mode');
+            const modeLabel = modeSelect.options[modeSelect.selectedIndex].text;
+            const condSelect = document.getElementById('calc-condition');
+            const condLabel = condSelect.options[condSelect.selectedIndex].text;
+            const item = document.getElementById('calc-item').value.trim();
+            const tgRaw = document.getElementById('calc-tg').value.trim();
+            const rangeText = document.getElementById('estimate-range').textContent;
+
+            if (!item || !tgRaw) return;
+            const cleanUser = normalizeTgUsername(tgRaw);
+            const formattedTg = cleanUser ? `@${cleanUser}` : tgRaw;
+
+            const summary = [
+                `Заявка на оценку // ${designConfig.brandTitle || 'ДВОЕ В АРХИВЕ'}`,
+                `Клиент: ${formattedTg}`,
+                `Вещь: ${item}`,
+                `Направление: ${style}`,
+                `Состояние: ${condLabel}`,
+                `Формат: ${modeLabel}`,
+                `Ориентир оценки: ${rangeText}`
+            ].join('\n');
+
+            const reqObj = {
+                id: `req-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                type: 'buyback',
+                status: 'Новая',
+                createdAt: new Date().toLocaleString('ru-RU'),
+                clientTg: formattedTg,
+                title: item,
+                details: `${modeLabel} • ${rangeText}`,
+                summaryText: summary,
+                preferredCurator: ''
+            };
+
+            const btn = document.getElementById('buyback-submit-btn');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Отправка...';
+            }
+
+            requestsList.unshift(reqObj);
+            const cloudResult = await pushRequestToCloud(reqObj);
+            updateRequestsBadge();
+            if (activeCuratorSession) renderAdminRequests();
+
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Отправить заявку на оценку';
+            }
+
+            document.getElementById('buyback-form').reset();
+            calculateEstimate();
+
+            configureSummaryModal({
+                badge: cloudResult.ok ? 'Заявка сохранена в облаке' : 'Заявка создана (проверьте облако)',
+                title: 'Отправьте детали вещи в Telegram',
+                desc: cloudResult.ok
+                    ? 'Заявка записана в облачную базу и будет видна в кабинете с любого устройства. Нажмите кнопку ниже, чтобы открыть чат в Telegram.'
+                    : `Внимание: запись в облако вернула ошибку (${cloudResult.reason}). Заявка сохранена локально на устройстве.`,
+                summaryText: summary,
+                preferredCurator: ''
+            });
+        }
+
+        /* ==========================================================================
+           КАБИНЕТ АДМИНИСТРАТОРА И УВЕДОМЛЕНИЯ
+           ========================================================================== */
+        async function hashSecret(secret) {
+            const clean = String(secret || '').trim();
+            try {
+                if (window.crypto && window.crypto.subtle) {
+                    const data = new TextEncoder().encode(clean);
+                    const buf = await window.crypto.subtle.digest('SHA-256', data);
+                    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+                }
+            } catch {
+                // Запасной детерминированный хэш, если WebCrypto недоступен в контексте браузера
+            }
+            let h1 = 0x811c9dc5;
+            let h2 = 0x01000193;
+            for (let i = 0; i < clean.length; i++) {
+                const code = clean.charCodeAt(i);
+                h1 ^= code;
+                h1 = Math.imul(h1, 0x01000193);
+                h2 ^= code + i;
+                h2 = Math.imul(h2, 0x85ebca6b);
+            }
+            return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+        }
+
+        function initHiddenAdminTriggers() {
+            document.addEventListener('keydown', (e) => {
+                if (e.altKey && (e.key === 'a' || e.key === 'A' || e.key === 'ф' || e.key === 'Ф')) {
+                    e.preventDefault();
+                    openAdminModal();
+                }
+            });
+
+            const logo = document.getElementById('brand-logo-trigger');
+            let clicks = 0;
+            let clickTimer = null;
+            if (logo) {
+                logo.addEventListener('click', (e) => {
+                    if (activeCuratorSession) return;
+                    e.preventDefault();
+                    clicks += 1;
+                    clearTimeout(clickTimer);
+                    clickTimer = setTimeout(() => { clicks = 0; }, 1400);
+                    if (clicks >= 5) {
+                        clicks = 0;
+                        openAdminModal();
+                    }
+                });
+            }
+        }
+
+        function updateAdminSessionUI() {
+            const headerBtn = document.getElementById('admin-header-btn');
+            if (!headerBtn) return;
+            if (activeCuratorSession) {
+                headerBtn.classList.remove('hidden');
+                headerBtn.classList.add('flex');
+            } else {
+                headerBtn.classList.add('hidden');
+                headerBtn.classList.remove('flex');
+            }
+            updateRequestsBadge();
+        }
+
+        function updateRequestsBadge() {
+            const badge = document.getElementById('admin-requests-badge');
+            const newCount = requestsList.filter(r => r.status === 'Новая').length;
+            if (badge) {
+                if (newCount > 0) {
+                    badge.textContent = newCount;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+
+            const dot = document.getElementById('admin-status-dot');
+            const label = document.getElementById('admin-header-label');
+            if (activeCuratorSession && dot && label) {
+                if (newCount > 0) {
+                    dot.style.backgroundColor = '#C86D51';
+                    label.textContent = `${activeCuratorSession.curator} • Заявки (${newCount})`;
+                } else {
+                    dot.style.backgroundColor = '#B8C4D0';
+                    label.textContent = `${activeCuratorSession.curator} • Кабинет`;
+                }
+            }
+        }
+
+        function openAdminModal() {
+            const modal = document.getElementById('admin-modal');
+            const loginView = document.getElementById('admin-login-view');
+            const panelView = document.getElementById('admin-panel-view');
+            const logoutBtn = document.getElementById('admin-logout-btn');
+            const desc = document.getElementById('admin-login-description');
+
+            clearLoginError();
+
+            if (!activeCuratorSession) {
+                loginView.classList.remove('hidden');
+                panelView.classList.add('hidden');
+                logoutBtn.classList.add('hidden');
+                if (desc) {
+                    desc.textContent = 'Выберите куратора и введите его код доступа (без ввода email).';
+                }
+            } else {
+                loginView.classList.add('hidden');
+                panelView.classList.remove('hidden');
+                logoutBtn.classList.remove('hidden');
+                document.getElementById('active-admin-badge').textContent = activeCuratorSession.curator;
+                renderAdminLotsList();
+                renderAdminRequests();
+                syncDesignInputs();
+                syncSecurityInputs();
+                updateCloudStatusBadges();
+
+                const newReqsCount = requestsList.filter(r => r.status === 'Новая').length;
+                if (newReqsCount > 0) {
+                    switchAdminTab('requests');
+                    showToast(`Новых заявок: ${newReqsCount}`, true);
+                } else {
+                    switchAdminTab('catalog');
+                }
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAdminModal() {
+            const modal = document.getElementById('admin-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function clearLoginError() {
+            const errEl = document.getElementById('admin-login-error');
+            if (errEl) {
+                errEl.classList.add('hidden');
+                errEl.textContent = '';
+            }
+        }
+
+        function showLoginError(msg) {
+            const errEl = document.getElementById('admin-login-error');
+            if (errEl) {
+                errEl.textContent = msg;
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        async function fetchCloudAuthProfile() {
+            if (!sbClient) return { ok: false, reason: 'no_client' };
+            try {
+                const { data, error } = await sbClient
+                    .from('app_state')
+                    .select('value')
+                    .eq('key', 'auth')
+                    .maybeSingle();
+
+                if (error) {
+                    return { ok: false, reason: error.message || 'db_error' };
+                }
+
+                if (data && data.value && typeof data.value === 'object') {
+                    authConfig = {
+                        initialized: true,
+                        notifyTg: String(data.value.notifyTg || authConfig.notifyTg || '').trim(),
+                        curators: {
+                            'Егор': { secretHash: authConfig.curators['Егор']?.secretHash || '', tg: '', ...(data.value.curators?.['Егор'] || {}) },
+                            'Даня': { secretHash: authConfig.curators['Даня']?.secretHash || '', tg: '', ...(data.value.curators?.['Даня'] || {}) }
+                        }
+                    };
+                    await ensureDefaultCuratorHashes();
+                    localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(authConfig));
+                    return { ok: true, found: true };
+                }
+
+                return { ok: true, found: false };
+            } catch (e) {
+                return { ok: false, reason: e?.message || 'network_error' };
+            }
+        }
+
+        async function handleAdminLogin(event) {
+            event.preventDefault();
+            clearLoginError();
+
+            const curator = document.getElementById('login-curator').value;
+            const secret = document.getElementById('login-secret').value;
+
+            if (!secret || secret.trim().length < 4) {
+                showLoginError('Введите код доступа куратора (минимум 4 символа).');
+                return;
+            }
+
+            const submitBtn = document.getElementById('admin-login-submit');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Проверка кода...';
+            }
+
+            await ensureDefaultCuratorHashes();
+            const cloudAuth = await fetchCloudAuthProfile();
+            const secretHash = await hashSecret(secret);
+            const isDefaultCode = secret.trim() === DEFAULT_CURATOR_CODES[curator];
+
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Войти в кабинет';
+            }
+
+            const profile = authConfig.curators[curator];
+            const matchesStoredHash = Boolean(profile && profile.secretHash && profile.secretHash === secretHash);
+
+            if (!matchesStoredHash && !isDefaultCode) {
+                const cloudNote = cloudAuth.ok
+                    ? ''
+                    : ` (облако: ${cloudAuth.reason})`;
+                showLoginError(`Неверный код доступа для «${curator}». Проверьте раскладку, регистр и пробелы${cloudNote}.`);
+                return;
+            }
+
+            if (!matchesStoredHash && isDefaultCode) {
+                authConfig.curators[curator] = {
+                    ...(authConfig.curators[curator] || {}),
+                    secretHash
+                };
+                localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(authConfig));
+                await pushStateToCloud('auth', authConfig);
+            }
+
+            activeCuratorSession = { curator };
+            sessionStorage.setItem(STORAGE_KEYS.ADMIN_SESSION, JSON.stringify(activeCuratorSession));
+            updateAdminSessionUI();
+            openAdminModal();
+            showToast(`Вход выполнен: ${curator}`);
+        }
+
+        function logoutAdmin() {
+            activeCuratorSession = null;
+            sessionStorage.removeItem(STORAGE_KEYS.ADMIN_SESSION);
+            updateAdminSessionUI();
+            openAdminModal();
+            showToast('Вы вышли из кабинета');
+        }
+
+        function switchAdminTab(tab) {
+            ['catalog', 'requests', 'design', 'security'].forEach(name => {
+                const panel = document.getElementById(`admin-tab-${name}`);
+                const btn = document.getElementById(`tab-btn-${name}`);
+                if (panel) panel.classList.toggle('hidden', name !== tab);
+                if (btn) {
+                    const active = name === tab;
+                    btn.className = active
+                        ? 'admin-tab-btn btn-radius px-3.5 py-2 font-mono text-xs uppercase cursor-pointer bg-[#B8C4D0] text-[#0E0E10] font-bold flex items-center gap-1.5'
+                        : 'admin-tab-btn btn-radius px-3.5 py-2 font-mono text-xs uppercase cursor-pointer bg-[var(--bg-surface)] text-[var(--text-muted)] border border-[var(--border-subtle)] flex items-center gap-1.5';
+                }
+            });
+            if (tab === 'requests') renderAdminRequests();
+            if (tab === 'security') syncSecurityInputs();
+        }
+
+        function syncSecurityInputs() {
+            if (!activeCuratorSession) return;
+            document.getElementById('sb-url-input').value = supabaseConfig.url || '';
+            document.getElementById('sb-key-input').value = supabaseConfig.anonKey || '';
+            document.getElementById('sec-notify-tg').value = authConfig.notifyTg || '';
+            document.getElementById('sec-egor-tg').value = authConfig.curators['Егор']?.tg || '';
+            document.getElementById('sec-egor-secret').value = DEFAULT_CURATOR_CODES['Егор'];
+            document.getElementById('sec-danya-tg').value = authConfig.curators['Даня']?.tg || '';
+            document.getElementById('sec-danya-secret').value = DEFAULT_CURATOR_CODES['Даня'];
+            updateCloudStatusBadges();
+        }
+
+        async function persistAuth() {
+            authConfig.initialized = true;
+            localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(authConfig));
+            await pushStateToCloud('auth', authConfig);
+        }
+
+        async function saveNotifyTelegramQuick() {
+            if (!activeCuratorSession) return;
+            const cleanUser = normalizeTgUsername(document.getElementById('sec-notify-tg').value || '');
+            if (!cleanUser) {
+                showToast('Укажите @username получателя заявок', true);
+                return;
+            }
+            const formatted = `@${cleanUser}`;
+            authConfig.notifyTg = formatted;
+            document.getElementById('sec-notify-tg').value = formatted;
+            await persistAuth();
+            showToast(`Telegram для пересылки заявок сохранён: ${formatted}`);
+        }
+
+        async function handleSaveSecuritySettings(event) {
+            event.preventDefault();
+            if (!activeCuratorSession) return;
+
+            const notifyUser = normalizeTgUsername(document.getElementById('sec-notify-tg').value || '');
+            const egorUser = normalizeTgUsername(document.getElementById('sec-egor-tg').value || '');
+            const egorSecret = document.getElementById('sec-egor-secret').value;
+            const danyaUser = normalizeTgUsername(document.getElementById('sec-danya-tg').value || '');
+            const danyaSecret = document.getElementById('sec-danya-secret').value;
+
+            if (egorSecret.trim().length < 4 || danyaSecret.trim().length < 4) {
+                showToast('Код доступа каждого куратора должен быть не короче 4 символов', true);
+                return;
+            }
+
+            authConfig = {
+                initialized: true,
+                notifyTg: notifyUser ? `@${notifyUser}` : '',
+                curators: {
+                    'Егор': {
+                        tg: egorUser ? `@${egorUser}` : '',
+                        secretHash: await hashSecret(egorSecret)
+                    },
+                    'Даня': {
+                        tg: danyaUser ? `@${danyaUser}` : '',
+                        secretHash: await hashSecret(danyaSecret)
+                    }
+                }
+            };
+
+            localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(authConfig));
+            await pushStateToCloud('auth', authConfig);
+            document.getElementById('active-admin-badge').textContent = activeCuratorSession.curator;
+            syncSecurityInputs();
+            showToast('Коды доступа и Telegram кураторов сохранены');
+        }
+
+        function resetLotForm() {
+            document.getElementById('lot-edit-id').value = '';
+            document.getElementById('lot-form-title').textContent = 'Добавить новую позицию';
+            document.getElementById('lot-form').reset();
+        }
+
+        function editLot(id) {
+            const lot = lots.find(item => item.id === id);
+            if (!lot) return;
+            document.getElementById('lot-edit-id').value = lot.id;
+            document.getElementById('lot-form-title').textContent = `Редактирование: ${lot.title}`;
+            document.getElementById('lot-title').value = lot.title;
+            document.getElementById('lot-style').value = lot.style;
+            document.getElementById('lot-status').value = lot.status;
+            document.getElementById('lot-price').value = lot.price;
+            document.getElementById('lot-size').value = lot.size;
+            document.getElementById('lot-composition').value = lot.composition;
+            document.getElementById('lot-curator').value = lot.curator || 'Егор';
+            document.getElementById('lot-measurements').value = lot.measurements;
+            document.getElementById('lot-image').value = lot.image;
+            document.getElementById('lot-legit').value = lot.legit;
+            document.getElementById('lot-note').value = lot.note;
+            document.getElementById('lot-featured').checked = Boolean(lot.featured);
+            switchAdminTab('catalog');
+        }
+
+        async function handleSaveLot(event) {
+            event.preventDefault();
+            if (!activeCuratorSession) return;
+
+            const editId = document.getElementById('lot-edit-id').value;
+            const featured = document.getElementById('lot-featured').checked;
+
+            if (featured) {
+                lots = lots.map(item => ({ ...item, featured: false }));
+            }
+
+            const lotData = {
+                id: editId || `lot-${Date.now()}`,
+                title: document.getElementById('lot-title').value.trim(),
+                style: document.getElementById('lot-style').value,
+                status: document.getElementById('lot-status').value,
+                price: Number(document.getElementById('lot-price').value || 0),
+                size: document.getElementById('lot-size').value.trim(),
+                composition: document.getElementById('lot-composition').value.trim(),
+                curator: document.getElementById('lot-curator').value,
+                measurements: document.getElementById('lot-measurements').value.trim(),
+                image: document.getElementById('lot-image').value.trim(),
+                legit: document.getElementById('lot-legit').value.trim(),
+                note: document.getElementById('lot-note').value.trim(),
+                featured
+            };
+
+            if (editId) {
+                lots = lots.map(item => (item.id === editId ? lotData : item));
+            } else {
+                lots.unshift(lotData);
+            }
+
+            await pushLotsToCloud(lots);
+            renderFeaturedLot();
+            renderCatalog();
+            renderAdminLotsList();
+            resetLotForm();
+            showToast(editId ? 'Позиция обновлена' : 'Новая позиция добавлена в каталог');
+        }
+
+        async function deleteLot(id) {
+            if (!activeCuratorSession) return;
+            lots = lots.filter(item => item.id !== id);
+            await pushLotsToCloud(lots);
+            await deleteLotFromCloud(id);
+            renderFeaturedLot();
+            renderCatalog();
+            renderAdminLotsList();
+            showToast('Позиция удалена');
+        }
+
+        async function handleLotFileUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const btnText = document.getElementById('lot-upload-btn-text');
+            if (btnText) btnText.textContent = '...';
+
+            if (sbClient) {
+                try {
+                    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+                    const filePath = `lots/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+                    const { error } = await sbClient.storage.from('items').upload(filePath, file, { upsert: false });
+                    if (!error) {
+                        const { data } = sbClient.storage.from('items').getPublicUrl(filePath);
+                        if (data?.publicUrl) {
+                            document.getElementById('lot-image').value = data.publicUrl;
+                            if (btnText) btnText.textContent = 'Файл';
+                            showToast('Фото загружено в облако');
+                            return;
+                        }
+                    }
+                } catch {}
+            }
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                document.getElementById('lot-image').value = String(reader.result || '');
+                if (btnText) btnText.textContent = 'Файл';
+                showToast('Фото прикреплено');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function renderAdminLotsList() {
+            const listEl = document.getElementById('admin-lots-list');
+            if (!listEl) return;
+
+            listEl.innerHTML = lots.map(lot => `
+                <div class="elevated-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="${escapeHtml(lot.image)}" alt="${escapeHtml(lot.title)}" onerror="handleImageFallback(this)" class="w-12 h-12 rounded object-cover bg-[var(--bg-surface)] shrink-0">
+                        <div class="min-w-0">
+                            <div class="font-display font-bold text-sm truncate">${escapeHtml(lot.title)}</div>
+                            <div class="font-mono text-[11px] text-[var(--text-muted)]">${escapeHtml(lot.style)} • ${formatPrice(lot.price)} • ${escapeHtml(lot.status)} • ${escapeHtml(lot.curator)}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="editLot('${lot.id}')" class="btn-radius px-3 py-1.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[#B8C4D0] font-mono text-xs cursor-pointer">
+                            Изменить
+                        </button>
+                        <button type="button" onclick="deleteLot('${lot.id}')" class="btn-radius px-3 py-1.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[#C86D51] font-mono text-xs text-[#C86D51] cursor-pointer">
+                            Удалить
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAdminRequests() {
+            const listEl = document.getElementById('admin-requests-list');
+            if (!listEl) return;
+            const filterType = document.getElementById('admin-req-filter')?.value || 'all';
+
+            const filtered = requestsList.filter(r => filterType === 'all' || r.type === filterType);
+            updateRequestsBadge();
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="elevated-card p-6 text-center font-mono text-xs text-[var(--text-muted)]">
+                        Заявок по выбранному фильтру пока нет.
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(req => {
+                const isNew = req.status === 'Новая';
+                const typeLabel = req.type === 'buyback' ? 'Оценка / Выкуп' : 'Бронь из каталога';
+                const tgClean = normalizeTgUsername(req.clientTg || '');
+                const tgHref = tgClean ? `https://t.me/${encodeURIComponent(tgClean)}` : '';
+
+                return `
+                    <div class="elevated-card p-4 space-y-3 border ${isNew ? 'border-[#C86D51]/50' : 'border-[var(--border-subtle)]'}">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+                                <span class="px-2 py-0.5 rounded ${isNew ? 'bg-[#C86D51] text-[#0E0E10] font-bold' : 'bg-white/10 text-[#A1A1AA]'}">${escapeHtml(req.status)}</span>
+                                <span class="text-[#B8C4D0]">${typeLabel}</span>
+                                <span class="text-[var(--text-muted)]">• ${escapeHtml(req.createdAt || '')}</span>
+                            </div>
+                            <div class="flex items-center gap-2 font-mono text-xs">
+                                ${tgHref ? `<a href="${tgHref}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded bg-[var(--bg-surface)] border border-[#B8C4D0]/40 text-[#B8C4D0] hover:border-[#B8C4D0]">Клиент ${escapeHtml(req.clientTg)} ↗</a>` : `<span class="text-[#F2F2F4]">${escapeHtml(req.clientTg || '')}</span>`}
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="font-display font-bold text-sm sm:text-base">${escapeHtml(req.title)}</div>
+                            <div class="font-mono text-xs text-[var(--text-muted)] mt-0.5">${escapeHtml(req.details)}</div>
+                        </div>
+
+                        <pre class="bg-[var(--bg-surface)] p-3 rounded font-mono text-[11px] text-[var(--text-muted)] whitespace-pre-wrap overflow-x-auto border border-[var(--border-subtle)]">${escapeHtml(req.summaryText)}</pre>
+
+                        <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                            <button type="button" onclick="toggleRequestStatus('${req.id}')" class="btn-radius px-3 py-1.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[#B8C4D0] font-mono text-xs cursor-pointer">
+                                ${isNew ? 'Отметить обработанной' : 'Вернуть в «Новая»'}
+                            </button>
+                            <button type="button" onclick="deleteRequestItem('${req.id}')" class="btn-radius px-3 py-1.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[#C86D51] font-mono text-xs text-[#C86D51] cursor-pointer">
+                                Удалить
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function toggleRequestStatus(id) {
+            const target = requestsList.find(r => r.id === id);
+            if (!target) return;
+            target.status = target.status === 'Новая' ? 'Обработана' : 'Новая';
+            await pushRequestToCloud(target);
+            renderAdminRequests();
+        }
+
+        async function deleteRequestItem(id) {
+            requestsList = requestsList.filter(r => r.id !== id);
+            localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requestsList));
+            if (sbClient) {
+                try { await sbClient.from('requests').delete().eq('id', id); } catch {}
+            }
+            renderAdminRequests();
+            showToast('Заявка удалена');
+        }
+
+        async function clearProcessedRequests() {
+            const remaining = requestsList.filter(r => r.status === 'Новая');
+            const removed = requestsList.filter(r => r.status !== 'Новая');
+            requestsList = remaining;
+            localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requestsList));
+            if (sbClient) {
+                for (const r of removed) {
+                    try { await sbClient.from('requests').delete().eq('id', r.id); } catch {}
+                }
+            }
+            renderAdminRequests();
+            showToast('Обработанные заявки очищены');
+        }
+
+        /* ==========================================================================
+           ЗАПУСК ПРИЛОЖЕНИЯ
+           ========================================================================== */
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                loadState();
+                await ensureDefaultCuratorHashes();
+                initSupabaseClient();
+                initStyleFilterButtons();
+                applyDesignToDom();
+                syncDesignInputs();
+                renderFeaturedLot();
+                renderCatalog();
+                updateReserveUI();
+                calculateEstimate();
+                updateAdminSessionUI();
+                updateRequestsBadge();
+                initHiddenAdminTriggers();
+
+                if (sbClient) {
+                    await syncFromCloud(false);
+                }
+            } catch (err) {
+                designConfig = { ...DEFAULT_DESIGN };
+                applyDesignToDom();
+                renderFeaturedLot();
+                renderCatalog();
+                showToast('Витрина запущена в безопасном режиме', true);
+            }
+        });
+    </script>
+</body>
+</html>
